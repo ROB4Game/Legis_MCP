@@ -126,3 +126,14 @@ async def test_rate_limit(site):
     t0 = time.monotonic()
     await c.search(search_form("x"))  # 3 cereri
     assert time.monotonic() - t0 >= 0.4
+
+
+async def test_list_needs_session_warmup(site):
+    import httpx
+
+    async with httpx.AsyncClient(transport=site.transport()) as raw:
+        assert (await raw.get("https://www.legis.md/tip/getlist")).status_code == 404
+    site.requests.clear()
+    items = await make(site).get_list("tip")
+    assert len(items) == 110
+    assert [r.url.path for r in site.requests] == ["/", "/tip/getlist"]

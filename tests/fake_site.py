@@ -4,7 +4,8 @@ Reproduce comportamentul observat la pasul 0:
 - getResults setează cookie-ul ci_session și salvează căutarea în sesiune;
 - getAjaxContent/getTotal fără sesiune → eroarea PHP;
 - limba se reține în sesiune (getResults?doc_id=..&lang=ru);
-- showdetails/<id inexistent> → redirect la /index.php.
+- showdetails/<id inexistent> → redirect la /index.php;
+- /<name>/getlist fără cookie de sesiune → 404.
 """
 
 from __future__ import annotations
@@ -64,6 +65,7 @@ class FakeSite:
         path = request.url.path
         q = parse_qs(request.url.query.decode(), keep_blank_values=True)
         sid, sess = self._session(request)
+        had_session = sess is not None
         headers = {}
         if sess is None:
             sid = f"s{next(self._ids)}"
@@ -95,7 +97,12 @@ class FakeSite:
             return httpx.Response(200, headers=headers, content=_read(name))
         if path == "/index.php":
             return httpx.Response(200, headers=headers, content=_read("showdetails_missing.html"))
+        if path == "/":
+            return httpx.Response(200, headers=headers, content=_read("home.html"))
         if path.endswith("/getlist"):
+            if not had_session:
+                # comportament real: 404 nginx fără cookie de sesiune
+                return httpx.Response(404, headers=headers, content=b"<html>404 Not Found</html>")
             name = path.strip("/").split("/")[0]
             return httpx.Response(200, headers=headers, content=_read(f"getlist_{name}.json"))
         return httpx.Response(404, headers=headers, content=b"not found")

@@ -108,6 +108,11 @@ e într-un `<div><font>`. Titlul conține entități HTML și rânduri noi.
 
 ## 4. Listele (JSON, `Content-Type: text/html`)
 
+**Necesită sesiune**: fără cookie, `/<name>/getlist` răspunde cu 404 nginx (548 B).
+După orice cerere anterioară în același client (de ex. `GET /`) răspunde 200.
+Verificat de pe conexiunea utilizatorului, după testele de integrare. Clientul face
+întâi `GET /`, apoi `getlist`.
+
 Format `{"results": [{"id": "...", "name_ro": "...", ...}]}`:
 
 | Endpoint | Elemente | Exemplu |

@@ -196,6 +196,9 @@ class LegisClient:
         text = self.cache.get(key, LIST_TTL) if self.cache else None
         if text is None:
             async with self._session() as c:
+                # fără cookie de sesiune, /<name>/getlist răspunde 404 (verificat de pe
+                # conexiunea utilizatorului); o cerere la pagina principală setează sesiunea
+                await self._get(c, f"{BASE_URL}/")
                 r = await self._get(c, f"{BASE_URL}/{name}/getlist", headers=XHR)
             text = r.text
             try:
