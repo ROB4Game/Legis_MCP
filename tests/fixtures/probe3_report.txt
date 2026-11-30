@@ -1,0 +1,25 @@
+--- 1a. sesiune A: datepicker1=25.07.2024: getResults 200, getAjaxContent 200, doc_id-uri 11, total '11', primele ['144446', '155877', '144571', '144444', '144579']
+--- 1b. sesiune A: 'protectia datelor' fără datepicker1 (persistă data?): getResults 200, getAjaxContent 200, doc_id-uri 1, total '1', primele ['155899']
+--- 1c. sesiune A: același, cu TOATE câmpurile trimise goale: getResults 200, getAjaxContent 200, doc_id-uri 8, total '8', primele ['155902', '155899', '122295', '48716', '2482']
+--- 2a. client nou: 'protectia datelor' lege, status=0: getResults 200, getAjaxContent 200, doc_id-uri 8, total '8', primele ['155902', '155899', '122295', '48716', '2482']
+--- 2b. client nou: 'protectia datelor' lege, status=4 (abrogat): getResults 200, getAjaxContent 200, doc_id-uri 8, total '8', primele ['155902', '155899', '122295', '48716', '2482']
+--- 2c. client nou: 'protectia datelor' lege, status=2 (modificat): getResults 200, getAjaxContent 200, doc_id-uri 8, total '8', primele ['155902', '155899', '122295', '48716', '2482']
+--- 2d. client nou: 'operator' lege, search_type=2 (în text): getResults 200, getAjaxContent 200, doc_id-uri 631, total '631', primele ['157220', '157367', '157490', '157181', '157420']
+--- 3a. cod nr_doc=218: getResults 200, getAjaxContent 200, doc_id-uri 1, total '1', primele ['157379']
+  doc_id Codul contravențional: 157379
+--- 3b. showdetails/157379: 200, 2476552 B, <sup>: 670, antete articol cu <sup>: 255
+  'Articolul 16<sup>1</sup>'
+  'Articolul 17<sup>1</sup>'
+  'Articolul 25<sup>1</sup>'
+  'Articolul 27<sup>1</sup>'
+  'Articolul 31<sup>1</sup>'
+  'Articolul 74' de 4 ori
+  '^1' de 0 ori
+--- 4. id PARLAMENTUL: ['39344']
+--- 4a. 'protectia datelor' lege emitent=PARLAMENTUL: getResults 200, getAjaxContent 200, doc_id-uri 8, total '8', primele ['155902', '155899', '122295', '48716', '2482']
+--- 4b. același cu emitent=GUVERNUL ['39303'] (așteptat 0): getResults 200, getAjaxContent 200, doc_id-uri 0, total '0', primele []
+--- 5a. getResults doc_id=155899&lang=ru: 200
+--- 5b. showdetails după lang=ru: 200, 541316 B, 'Статья' 90, 'Articolul' 0
+--- 5c. /languages/index/ru: 200 -> https://www.legis.md/
+--- 5d. showdetails după /languages/index/ru: 541316 B, 'Статья' 90, 'Articolul' 0
+--- 5e. căutare în rusă, lang=ru: getResults 200, getAjaxContent 200, doc_id-uri 8, total '8', primele ['155902', '155899', '122295', '48716', '2482']
