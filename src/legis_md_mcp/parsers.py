@@ -294,6 +294,59 @@ class Act:
             "future_versions": [v for v in vs if v["year"] > this_year],
         }
 
+    # -- părți: corpul actului și anexele ---------------------------------
+
+    def parts(self) -> list[dict]:
+        """[{annex, label, title, start, end}]: corpul (annex None) până la semnătură, apoi anexele.
+
+        O anexă începe după semnătură, la „Anexa nr. N” sau „Aprobat ...” (regulament aprobat
+        fără etichetă de anexă). Fără semnătură, actul are o singură parte.
+        """
+        lines = self.text.split("\n")
+        offs, pos = [], 0
+        for ln in lines:
+            offs.append(pos)
+            pos += len(ln) + 1
+        sig = next((i for i, ln in enumerate(lines) if _SIGNATURE.match(ln)), None)
+        if sig is None:
+            return [{"annex": None, "label": None, "title": None, "start": 0, "end": len(self.text)}]
+        out = [{"annex": None, "label": None, "title": None, "start": 0, "end": offs[sig]}]
+        last_start = -10
+        unnumbered = 0
+        for i in range(sig + 1, len(lines)):
+            ln = lines[i]
+            m = re.match(r"^(?:Anexa|ANEXA)(?:\s+nr\.?\s*(\d+(?:\^\d+)?))?\b", ln)
+            ap = re.match(r"^(?:Aprobat|APROBAT)\b", ln)
+            if not (m or ap) or (ap and i - last_start < 6):
+                continue
+            if m and m.group(1):
+                key = m.group(1)
+            else:
+                unnumbered += 1
+                key = "" if unnumbered == 1 else str(unnumbered)
+            title = None
+            for j in range(i + 1, min(i + 10, len(lines))):
+                t = lines[j]
+                if t.isupper() and len(t) > 3 and not re.match(r"^(?:ANEXA|APROBAT)\b", t):
+                    nxt = lines[j + 1] if j + 1 < len(lines) else ""
+                    title = t if (not nxt or nxt.isupper() or _SECTION.match(nxt)) else f"{t} {nxt}"
+                    break
+            if out[-1]["annex"] is not None:  # corpul rămâne încheiat la semnătură
+                out[-1]["end"] = offs[i]
+            out.append({"annex": key, "label": ln, "title": title, "start": offs[i], "end": len(self.text)})
+            last_start = i
+        return out
+
+    def part_text(self, annex: str | None) -> str | None:
+        for p in self.parts():
+            if p["annex"] == annex:
+                return self.text[p["start"] : p["end"]].rstrip()
+        if annex == "":
+            anns = [p for p in self.parts() if p["annex"] is not None]
+            if len(anns) == 1:  # „anexa” când există o singură anexă, numerotată
+                return self.text[anns[0]["start"] : anns[0]["end"]].rstrip()
+        return None
+
     # -- cuprins -----------------------------------------------------------
 
     def outline(self) -> list[dict]:
@@ -315,6 +368,16 @@ class Act:
                     title = nxt
                 kind = fold(line.split()[0])
                 out.append({"kind": kind, "label": line, "title": title})
+        if not self.articles:
+            out = [e for e in out if e["kind"] != "anexa"]
+            for p in self.parts():
+                if p["annex"] is not None:
+                    out.append({"kind": "anexa", "label": p["label"], "title": p["title"], "annex": p["annex"]})
+                for ln in self.text[p["start"] : p["end"]].split("\n"):
+                    m = re.match(r"^(\d+(?:\^\d+)?)\.\s+(.*)", ln)
+                    if m:
+                        out.append({"kind": "punct", "label": m.group(1), "title": m.group(2)[:100],
+                                    "annex": p["annex"]})
         return out
 
     # -- articole ---------------------------------------------------------
@@ -444,16 +507,23 @@ def parse_amendment(s: str, anywhere: bool = False) -> dict | None:
 
 _ALIN = re.compile(r"(?i)\balin\.?\s*\(?\s*(\d+(?:\s*\^\s*\d+)?)\s*\)?")
 _LIT = re.compile(r"(?i)\blit\.?\s*([a-z](?:\s*\^\s*\d+)?)\s*\)?")
-_PCT = re.compile(r"(?i)\bpct\.?\s*(\d+(?:\s*\^\s*\d+)?)\s*\)?")
+_SUBPCT = re.compile(r"(?i)\bsubpct\.?\s*(\d+(?:\s*\^\s*\d+)?)\s*\)?")
+_PCT = re.compile(r"(?i)\bpct\.?\s*(\d+(?:\s*\^\s*\d+)?)\s*[.)]?")
+_ANEXA = re.compile(r"(?i)\b(?:din\s+|la\s+)?anexa\s*(?:nr\.?\s*)?(\d+(?:\s*\^\s*\d+)?)?")
 
 
 def parse_citation_ref(ref: str | int) -> dict | None:
-    """'5', '5 alin. (1) lit. b)', 'art. 16^1 alin. 2', 'pct. 3' →
-    {article, alin, lit, pct}. Fără articol (doar pct.) → article None."""
+    """'5', '5 alin. (1) lit. b)', 'art. 16^1 alin. 2', 'pct. 3', 'anexa nr. 1 pct. 3',
+    'pct. 3 subpct. 2)' → {article, alin, lit, pct, subpct, annex}.
+    annex: None (fără anexă), '' (anexa fără număr) sau numărul ('1', '2^1')."""
     s = str(ref).strip()
     s = re.sub(r"(\d)([⁰¹²³⁴⁵⁶⁷⁸⁹]+)", lambda m: m.group(1) + "^" + m.group(2).translate(_SUPERSCRIPTS), s)
-    parts: dict = {"article": None, "alin": None, "lit": None, "pct": None}
-    for key, rx in (("alin", _ALIN), ("lit", _LIT), ("pct", _PCT)):
+    parts: dict = {"article": None, "alin": None, "lit": None, "pct": None, "subpct": None, "annex": None}
+    m = _ANEXA.search(s)
+    if m:
+        parts["annex"] = re.sub(r"\s+", "", m.group(1) or "")
+        s = s[: m.start()] + " " + s[m.end() :]
+    for key, rx in (("alin", _ALIN), ("lit", _LIT), ("subpct", _SUBPCT), ("pct", _PCT)):
         m = rx.search(s)
         if m:
             parts[key] = re.sub(r"\s+", "", m.group(1))
@@ -481,46 +551,83 @@ def _part_bounds(lines: list[str], start_rx: str, stop_rx: str) -> tuple[int, in
 
 _ALIN_LINE = r"^\(\d+(?:\^\d+)?\)\s"
 _LIT_LINE = r"^[a-z](?:\^\d+)?\)\s"
-_PCT_LINE = r"^\d+(?:\^\d+)?[.)]\s"
+_PAREN_PT_LINE = r"^\d+(?:\^\d+)?\)\s"  # „1)” : punct în articol / subpunct în hotărâre
+_DOT_PT_LINE = r"^\d+(?:\^\d+)?\.\s"  # „1.” : punct în hotărâre / regulament
+_STRUCT_LINE = (
+    r"^(?:Capitolul|CAPITOLUL|Secţiunea|Secțiunea|SECŢIUNEA|SECȚIUNEA|Titlul|TITLUL|Anexa|ANEXA)\b"
+    r"|^[IVXLC]+\.\s"
+)
 
 
-def extract_part(text: str, alin: str | None = None, lit: str | None = None, pct: str | None = None) -> str | None:
-    """Din textul unui articol (sau al unui act fără articole): alineatul, litera, punctul.
+def extract_part(
+    text: str,
+    alin: str | None = None,
+    lit: str | None = None,
+    pct: str | None = None,
+    subpct: str | None = None,
+    in_article: bool = True,
+) -> str | None:
+    """Alineatul, punctul, subpunctul, litera dintr-un articol sau din textul unui act fără articole.
 
-    alin „(n)” se termină la următorul „(m)”; litera „x)” la următoarea literă sau alineat;
-    punctul „n.” / „n)” la următorul punct (sau literă/alineat, în interiorul unui alineat).
+    alin „(n)” se termină la următorul „(m)”. În articol, punctul este „n)”; în actele fără
+    articole (hotărâri, regulamente) punctul este „n.”, iar subpunctul „n)”. Un punct se termină
+    la următorul punct de același fel sau la un capitol/secțiune/anexă. Litera „x)” se termină la
+    următoarea literă, subpunct sau alineat.
     """
     lines = text.split("\n")
-    if alin:
-        b = _part_bounds(lines, rf"^\({re.escape(alin)}\)\s", _ALIN_LINE)
+
+    def cut(start_rx: str, stop_rx: str) -> bool:
+        nonlocal lines
+        b = _part_bounds(lines, start_rx, stop_rx)
         if b is None:
-            return None
+            return False
         lines = lines[b[0] : b[1]]
+        return True
+
+    if alin and not cut(rf"^\({re.escape(alin)}\)\s", _ALIN_LINE):
+        return None
     if pct:
-        b = _part_bounds(lines, rf"^{re.escape(pct)}[.)]\s", f"{_PCT_LINE}|{_ALIN_LINE}")
-        if b is None:
+        if in_article:
+            ok = cut(rf"^{re.escape(pct)}\)\s", f"{_PAREN_PT_LINE}|{_ALIN_LINE}")
+        else:
+            ok = cut(rf"^{re.escape(pct)}\.\s", f"{_DOT_PT_LINE}|{_STRUCT_LINE}")
+        if not ok:
             return None
-        lines = lines[b[0] : b[1]]
-    if lit:
-        b = _part_bounds(lines, rf"^{re.escape(lit)}\)\s", f"{_LIT_LINE}|{_ALIN_LINE}")
-        if b is None:
-            return None
-        lines = lines[b[0] : b[1]]
+    if subpct and not cut(rf"^{re.escape(subpct)}\)\s", f"{_PAREN_PT_LINE}|{_DOT_PT_LINE}"):
+        return None
+    if lit and not cut(rf"^{re.escape(lit)}\)\s", f"{_LIT_LINE}|{_PAREN_PT_LINE}|{_ALIN_LINE}|{_DOT_PT_LINE}"):
+        return None
     return "\n".join(lines)
 
 
-def citation(act_name_: str, article: str | None, alin=None, lit=None, pct=None, lang: str = "ro") -> str:
+def _annex_phrase(annex: str | None) -> str:
+    if annex is None:
+        return ""
+    return f"anexa nr. {annex}" if annex else "anexa"
+
+
+def citation(
+    act_name_: str, article: str | None, alin=None, lit=None, pct=None, lang: str = "ro",
+    subpct=None, annex: str | None = None,
+) -> str:
     if lang == "ru":
         parts = [f"ст. {article}"] if article else []
         parts += [f"ч. ({alin})"] if alin else []
-        parts += [f"п. {pct})"] if pct else []
+        parts += [f"п. {pct}"] if pct else []
+        parts += [f"пп. {subpct})"] if subpct else []
         parts += [f"п. {lit})"] if lit else []
-        return " ".join(parts) + f" — {act_name_}"
+        tail = f" приложения {annex}" if annex else (" приложения" if annex == "" else "")
+        return " ".join(parts) + tail + f" — {act_name_}"
     parts = [f"art. {article}"] if article else []
     parts += [f"alin. ({alin})"] if alin else []
-    parts += [f"pct. {pct})"] if pct else []
+    if pct:
+        parts += [f"pct. {pct})" if article else f"pct. {pct}"]
+    parts += [f"subpct. {subpct})"] if subpct else []
     parts += [f"lit. {lit})"] if lit else []
-    return " ".join(parts) + f" din {act_name_}"
+    head = " ".join(parts)
+    if annex is not None:
+        return f"{head} din {_annex_phrase(annex)} la {act_name_}"
+    return f"{head} din {act_name_}"
 
 
 def normalize_article_ref(ref: str | int) -> str | None:

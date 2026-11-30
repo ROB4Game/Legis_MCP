@@ -31,6 +31,8 @@ ACTS = {
     ("ro", "144681"): "showdetails_144681.html",
     ("ro", "154803"): "showdetails_154803.html",
     ("ro", "151576"): "showdetails_hg717.html",
+    ("ro", "152473"): "showdetails_hg_152473.html",
+    ("ro", "154927"): "showdetails_hg_154927.html",
 }
 
 

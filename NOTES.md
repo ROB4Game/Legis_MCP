@@ -160,3 +160,12 @@ Format `{"results": [{"id": "...", "name_ro": "...", ...}]}`:
 - **Hotărâri.** HG717/2025 (151576, 11 KB) nu are nici articole, nici puncte numerotate: un singur
   paragraf dispozitiv. Titlul din fișă e împărțit în mai multe `<strong>` separate de `<br>`.
 - **Constituția** (tip 39367) → 5 rezultate; cea în vigoare e CRM1/1994 (145723).
+
+## 8. Runda 5 (`probe5_report.txt`): hotărâri cu puncte
+
+- Punctele hotărârii sunt „N.” (și „N^1.”); enumerările din interior sunt „N)”.
+- După semnătură („PRIM-MINISTRU ...”, „Nr. 697. Chişinău, ...”) urmează anexele: „Anexa nr. 1”,
+  „Anexa nr. 2^1”... sau, la HG697/2014 (152473), „Aprobat / prin Hotărîrea ...” fără etichetă de anexă.
+- Numerotarea punctelor reîncepe în fiecare anexă (în 154927: punctele 1–10 apar de mai multe ori).
+- HG970/2018 (109151) are „Anexa nr. 7”, „Anexa nr. 8” înainte de semnătură: sunt texte citate
+  (anexe noi introduse în alt act), nu anexe ale hotărârii. De aceea anexele se caută doar după semnătură.

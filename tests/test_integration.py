@@ -68,3 +68,10 @@ async def test_search_paging(service):
     p2 = await service.search_acts("impozit", limit=10, offset=10, sort="date_desc")
     assert p1["total"] > 20 and p1["next_offset"] == 10
     assert p1["results"][-1]["date"] >= p2["results"][0]["date"]
+
+
+async def test_hotarare_points_and_annex(service):
+    r = await service.get_article(152473, "pct. 2")
+    assert r["text"].startswith("2. Prezenta hotărîre intră în vigoare")
+    r = await service.get_article(154927, "anexa nr. 2 pct. 1")
+    assert r["citation"] == "pct. 1 din anexa nr. 2 la Hotărârea nr. 693/2018"

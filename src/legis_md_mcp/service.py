@@ -45,6 +45,10 @@ _TYPE_ARTICLED = {
 }
 
 
+def _annex_label(annex: str | None) -> str:
+    return "anexa" if not annex else f"anexa nr. {annex}"
+
+
 class ServiceError(Exception):
     """Mesaj de eroare pentru model (devine ToolError)."""
 
@@ -414,11 +418,12 @@ class LegisService:
         ref = parse_citation_ref(article)
         if ref is None:
             raise ServiceError(
-                f"referință invalidă: „{article}” (exemple: „5”, „5^1”, „5 alin. (1) lit. b)”, „pct. 3”)"
+                f"referință invalidă: „{article}” (exemple: „5”, „5^1”, „5 alin. (1) lit. b)”, "
+                "„pct. 3”, „anexa nr. 1 pct. 3”, „pct. 1 subpct. 2)”)"
             )
         alin = clean_line(str(alin)).strip("()") if alin else ref["alin"]
         lit = clean_line(str(lit)).strip(")") if lit else ref["lit"]
-        pct = ref["pct"]
+        pct, subpct, annex = ref["pct"], ref["subpct"], ref["annex"]
         act = await self._act(doc_id, lang)
         if ref["article"] is not None:
             art = act.find_article(ref["article"])
@@ -431,20 +436,28 @@ class LegisService:
             full = act.article_text(art)
             number = art.number
         else:
-            full = act.text
+            full = act.part_text(annex)
+            if full is None:
+                existing = [p["annex"] for p in act.parts() if p["annex"] is not None]
+                raise ServiceError(
+                    f"{_annex_label(annex)} nu a fost găsită în actul {doc_id} ({act.name}); "
+                    f"anexe detectate: {existing or 'niciuna'} — {act.url}"
+                )
             number = None
+        cite = citation(act.name, number, alin, lit, pct, lang, subpct=subpct, annex=annex)
         text = full
-        if alin or lit or pct:
-            text = extract_part(full, alin=alin, lit=lit, pct=pct)
+        if alin or lit or pct or subpct:
+            text = extract_part(full, alin=alin, lit=lit, pct=pct, subpct=subpct, in_article=number is not None)
             if text is None:
-                what = citation(act.name, number, alin, lit, pct, lang)
-                raise ServiceError(f"{what}: subdiviziunea nu a fost găsită în textul actului {doc_id} — {act.url}")
+                raise ServiceError(f"{cite}: subdiviziunea nu a fost găsită în textul actului {doc_id} — {act.url}")
         out = {
             "article": number,
             "alin": alin,
             "lit": lit,
             "pct": pct,
-            "citation": citation(act.name, number, alin, lit, pct, lang),
+            "subpct": subpct,
+            "annex": annex,
+            "citation": cite,
             "text": text,
             "act": self._basic(act),
         }

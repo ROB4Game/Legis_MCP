@@ -101,7 +101,7 @@ ca resurse: `legis://act/155899`, `legis://act/155899/article/5`.
 | `get_act_metadata(doc_id, lang, all_amendments=False)` | Nume pentru citare, emitent, tip, număr, dată, titlu, publicare, statut, versiuni, modificări `{text, code, date, in_force, doc_id}` |
 | `list_versions(doc_id)` | Versiunile pe ani (fiecare cu doc_id), cu cea curentă marcată |
 | `get_outline(doc_id, lang, include_articles=True)` | Cuprins: cărți, titluri, capitole, secțiuni, articole |
-| `get_article(doc_id, article, lang, alin, lit)` | Articol sau subdiviziune („5”, „5^1”, „5 alin. (1) lit. b)”, „pct. 3”), cu citare formatată |
+| `get_article(doc_id, article, lang, alin, lit)` | Articol sau subdiviziune („5”, „5^1”, „5 alin. (1) lit. b)”, „pct. 3”, „anexa nr. 1 pct. 3”), cu citare formatată |
 | `get_articles(doc_id, articles, lang)` | Mai multe articole: „1-5, 7, 12^1” (maximum 50) |
 | `search_in_act(doc_id, keyword, context_chars=800, max_hits=5, lang)` | Fragmente cu context, articol și citare pentru fiecare apariție |
 | `get_act_text(doc_id, offset=0, length=20000, lang)` | Text paginat (maximum 100 000 de caractere pe pagină) |
@@ -132,8 +132,11 @@ Rezultatele vin atât ca `structuredContent` (JSON), cât și ca text JSON.
   este cea cu anul cel mai mare care nu depășește anul curent.
 - doc_id-ul unei modificări e completat direct doar pentru actul modificator legat în textul
   actului (de regulă cel mai recent). Pentru celelalte, `find_act` cu codul modificării.
-- „pct. N” (puncte în hotărâri) e testat doar pe text sintetic: nu am avut o hotărâre cu
-  puncte numerotate printre fixture-uri.
+- Hotărâri și regulamente (fără articole): punctele sunt „N.”, subpunctele „N)”. Numerotarea
+  reîncepe în fiecare anexă, deci „pct. 3” înseamnă punctul din hotărâre, iar
+  „anexa nr. 1 pct. 3” punctul din anexa 1. O anexă începe după semnătura hotărârii, la
+  „Anexa nr. N” sau la „Aprobat ...” (regulament aprobat fără etichetă: „anexa pct. N”).
+  Testat pe 5 hotărâri reale (`scripts/probe5.py`).
 - Datele din răspunsuri sunt în format `YYYY-MM-DD`.
 
 ## Cache, rate limiting, loguri

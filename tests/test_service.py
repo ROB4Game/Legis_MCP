@@ -419,3 +419,34 @@ async def test_stale_cache_served_when_site_down(tmp_path, monkeypatch):
     r = await LegisService(client).get_article(155899, "5")
     assert r["text"].startswith("Articolul 5.")
     assert any("inaccesibil" in w and "cache" in w for w in r["warnings"])
+
+
+# --- puncte și anexe în hotărâri (fixture-uri reale) ----------------------------------------
+
+
+async def test_get_article_hotarare_point():
+    r = await svc(FakeSite()).get_article(152473, "pct. 2")
+    assert r["text"] == "2. Prezenta hotărîre intră în vigoare la 1 septembrie 2014."
+    assert r["citation"] == "pct. 2 din Hotărârea nr. 697/2014"
+
+
+async def test_get_article_annex_point_and_subpoint():
+    s = svc(FakeSite())
+    r = await s.get_article(152473, "anexa pct. 1^1")
+    assert r["text"].startswith("1^1. În sensul prezentului Regulament")
+    assert r["citation"] == "pct. 1^1 din anexa la Hotărârea nr. 697/2014"
+    r2 = await s.get_article(154927, "anexa nr. 2 pct. 1")
+    assert r2["annex"] == "2" and r2["citation"] == "pct. 1 din anexa nr. 2 la Hotărârea nr. 693/2018"
+    r3 = await s.get_article(154927, "pct. 1 subpct. 2)")
+    assert r3["text"].startswith("2) Regulamentul cu privire la determinarea")
+
+
+async def test_get_article_missing_annex():
+    with pytest.raises(ServiceError, match=r"anexa nr. 9 nu a fost găsită .*anexe detectate: \['1', '2', '2\^1', '3', '4'\]"):
+        await svc(FakeSite()).get_article(154927, "anexa nr. 9 pct. 1")
+
+
+async def test_outline_hotarare():
+    r = await svc(FakeSite()).get_outline(154927)
+    kinds = {e["kind"] for e in r["entries"]}
+    assert {"anexa", "punct", "capitolul"} <= kinds

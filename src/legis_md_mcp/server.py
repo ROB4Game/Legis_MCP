@@ -151,8 +151,9 @@ def build_server(service: LegisService | None = None) -> MCPServer:
     async def get_article(
         doc_id: int, article: str | int, lang: str = "ro", alin: str | int | None = None, lit: str | None = None
     ) -> dict[str, Any]:
-        """Textul unui articol sau al unei subdiviziuni: „5”, „5^1”, „art. 12”, „5 alin. (1) lit. b)”,
-        „pct. 3” (pentru acte fără articole). alin și lit se pot da și separat.
+        """Textul unui articol sau al unei subdiviziuni: „5”, „5^1”, „art. 12”, „5 alin. (1) lit. b)”.
+        Pentru hotărâri și alte acte fără articole: „pct. 3”, „pct. 1 subpct. 2)”, „anexa nr. 1 pct. 3”,
+        „anexa pct. 5” (anexa fără număr, de ex. regulamentul aprobat). alin și lit se pot da și separat.
         Întoarce textul, citarea formatată („art. 5 alin. (1) lit. b) din Legea nr. 195/2024”),
         metadatele de bază și avertismente (act abrogat, versiune care nu e cea curentă)."""
         return await service.get_article(doc_id, str(article), lang, _s(alin), _s(lit))

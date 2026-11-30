@@ -446,11 +446,11 @@ def test_outline_cod218_levels():
 @pytest.mark.parametrize(
     "ref,out",
     [
-        ("5", {"article": "5", "alin": None, "lit": None, "pct": None}),
-        ("5 alin. (1) lit. b)", {"article": "5", "alin": "1", "lit": "b", "pct": None}),
-        ("art. 16^1 alin. 2", {"article": "16^1", "alin": "2", "lit": None, "pct": None}),
-        ("art. 4 pct. 3)", {"article": "4", "alin": None, "lit": None, "pct": "3"}),
-        ("pct. 7", {"article": None, "alin": None, "lit": None, "pct": "7"}),
+        ("5", {"article": "5", "alin": None, "lit": None, "pct": None, "subpct": None, "annex": None}),
+        ("5 alin. (1) lit. b)", {"article": "5", "alin": "1", "lit": "b", "pct": None, "subpct": None, "annex": None}),
+        ("art. 16^1 alin. 2", {"article": "16^1", "alin": "2", "lit": None, "pct": None, "subpct": None, "annex": None}),
+        ("art. 4 pct. 3)", {"article": "4", "alin": None, "lit": None, "pct": "3", "subpct": None, "annex": None}),
+        ("pct. 7", {"article": None, "alin": None, "lit": None, "pct": "7", "subpct": None, "annex": None}),
         ("alin. (1)", None),
         ("cinci", None),
     ],
@@ -474,11 +474,10 @@ def test_extract_alin_lit():
 
 
 def test_extract_pct_synthetic():
-    # neverificat pe o hotărâre reală (nu avem fixture cu puncte)
     t = "Guvernul HOTĂRĂȘTE:\n1. Se aprobă X.\na) detaliu\n2. Se abrogă Y.\n3. Controlul..."
-    assert extract_part(t, pct="1") == "1. Se aprobă X.\na) detaliu"
-    assert extract_part(t, pct="1", lit="a") == "a) detaliu"
-    assert extract_part(t, pct="3") == "3. Controlul..."
+    assert extract_part(t, pct="1", in_article=False) == "1. Se aprobă X.\na) detaliu"
+    assert extract_part(t, pct="1", lit="a", in_article=False) == "a) detaliu"
+    assert extract_part(t, pct="3", in_article=False) == "3. Controlul..."
 
 
 def test_act_name_and_citation():
@@ -488,3 +487,91 @@ def test_act_name_and_citation():
     assert lp195_ru().name == "Закон № 195/2024"
     assert citation("Legea nr. 195/2024", "5", "1", "b") == "art. 5 alin. (1) lit. b) din Legea nr. 195/2024"
     assert act_name(None, None, None) == "Actul"
+
+
+# --- hotărâri cu anexe și puncte (fixture-uri reale, probe5) -----------------------------
+
+
+def hg697():
+    return act("showdetails_hg_152473.html", 152473)
+
+
+def hg693():
+    return act("showdetails_hg_154927.html", 154927)
+
+
+@pytest.mark.parametrize(
+    "ref,out",
+    [
+        ("anexa nr. 1 pct. 3", {"article": None, "alin": None, "lit": None, "pct": "3", "subpct": None, "annex": "1"}),
+        ("pct. 3 din anexa nr. 2^1", {"article": None, "alin": None, "lit": None, "pct": "3", "subpct": None, "annex": "2^1"}),
+        ("pct. 1 subpct. 2)", {"article": None, "alin": None, "lit": None, "pct": "1", "subpct": "2", "annex": None}),
+        ("anexa pct. 5 lit. a)", {"article": None, "alin": None, "lit": "a", "pct": "5", "subpct": None, "annex": ""}),
+    ],
+)
+def test_parse_citation_ref_annex(ref, out):
+    assert parse_citation_ref(ref) == out
+
+
+def test_parts_unnumbered_annex():
+    parts = hg697().parts()
+    assert [p["annex"] for p in parts] == [None, ""]
+    assert parts[1]["label"] == "Aprobat"
+    assert parts[1]["title"].startswith("REGULAMENTUL")
+
+
+def test_parts_numbered_annexes():
+    parts = hg693().parts()
+    assert [p["annex"] for p in parts] == [None, "1", "2", "2^1", "3", "4"]
+    assert parts[1]["title"].startswith("REGULAMENT")
+
+
+def test_hotarare_points_main_body():
+    a = hg697()
+    body = a.part_text(None)
+    p2 = extract_part(body, pct="2", in_article=False)
+    assert p2 == "2. Prezenta hotărîre intră în vigoare la 1 septembrie 2014."
+    p3 = extract_part(body, pct="3", in_article=False)
+    assert p3.startswith("3. Se abrogă:") and "PRIM-MINISTRU" not in p3
+
+
+def test_regulation_points_in_annex():
+    a = hg697()
+    reg = a.part_text("")
+    p1 = extract_part(reg, pct="1", in_article=False)
+    assert p1.startswith("1. Obiectivul Regulamentului")
+    assert "1^1." not in p1  # 1^1 e punct separat
+    p11 = extract_part(reg, pct="1^1", in_article=False)
+    assert p11.startswith("1^1. În sensul prezentului Regulament")
+    # punctul se oprește înaintea capitolului următor
+    last_cap1 = extract_part(reg, pct="2", in_article=False)
+    assert "Capitolul II" not in last_cap1
+
+
+def test_subpoints_in_hotarare():
+    body = hg693().part_text(None)
+    sub = extract_part(body, pct="1", subpct="2", in_article=False)
+    assert sub.startswith("2) Regulamentul cu privire la determinarea obligaţiilor fiscale")
+    assert "2^1)" not in sub
+
+
+def test_annex_points_restart():
+    a = hg693()
+    a1 = extract_part(a.part_text("1"), pct="1", in_article=False)
+    a2 = extract_part(a.part_text("2"), pct="1", in_article=False)
+    assert a1 and a2 and a1 != a2
+
+
+def test_outline_hotarare_points_and_annexes():
+    o = hg693().outline()
+    anexe = [e for e in o if e["kind"] == "anexa"]
+    assert [e["annex"] for e in anexe] == ["1", "2", "2^1", "3", "4"]
+    body_pts = [e for e in o if e["kind"] == "punct" and e["annex"] is None]
+    assert [e["label"] for e in body_pts][:2] == ["1", "2"]
+
+
+def test_citation_points_and_annex():
+    assert citation("Hotărârea nr. 697/2014", None, pct="2") == "pct. 2 din Hotărârea nr. 697/2014"
+    assert (citation("Hotărârea nr. 693/2018", None, pct="3", annex="1")
+            == "pct. 3 din anexa nr. 1 la Hotărârea nr. 693/2018")
+    assert citation("Legea nr. 1/2000", "4", pct="3") == "art. 4 pct. 3) din Legea nr. 1/2000"
