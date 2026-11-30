@@ -10,14 +10,17 @@ Detalii despre flux în NOTES.md:
 from __future__ import annotations
 
 import asyncio
+import datetime as dt
+import json
 import logging
 import time
+from dataclasses import dataclass
 from collections.abc import Sequence
 from urllib.parse import urlencode
 
 import httpx
 
-from .cache import ACT_TTL, LIST_TTL, DiskCache
+from .cache import ACT_TTL, LIST_TTL, SEARCH_TTL, DiskCache
 from .parsers import (
     BASE_URL,
     SearchHit,
@@ -54,6 +57,19 @@ class LegisUnavailable(LegisError):
 
 class ActNotFound(LegisError):
     pass
+
+
+@dataclass
+class Page:
+    """Un răspuns, cu proveniența lui (pentru avertismente despre cache expirat)."""
+
+    text: str
+    fetched_at: str  # ISO 8601, UTC
+    stale: bool = False  # True: legis.md inaccesibil, servit din cache expirat
+
+
+def _iso(ts: float) -> str:
+    return dt.datetime.fromtimestamp(ts, dt.timezone.utc).isoformat(timespec="seconds")
 
 
 class RateLimiter:
@@ -162,32 +178,51 @@ class LegisClient:
 
     # -- operații ----------------------------------------------------------
 
-    async def search(self, params: list[tuple[str, str]], lang: str = "ro") -> tuple[list[SearchHit], int | None]:
+    async def search(
+        self, params: list[tuple[str, str]], lang: str = "ro"
+    ) -> tuple[list[SearchHit], int | None]:
+        key = "search:" + urlencode(params)
+        cached = self.cache.get(key, SEARCH_TTL) if self.cache else None
+        if cached is not None:
+            data = json.loads(cached)
+            return parse_search_results(data["html"], lang), data["total"]
         async with self._session() as c:
             await self._get(c, f"{BASE_URL}/cautare/getResults", params=params)
             r = await self._get(c, f"{BASE_URL}/cautare/getAjaxContent", headers=XHR)
             if is_no_session_error(r.text):
                 raise LegisUnavailable("legis.md a răspuns cu o eroare de sesiune la căutare")
-            hits = parse_search_results(r.text, lang)
             t = await self._get(c, f"{BASE_URL}/cautare/getTotal", headers=XHR)
-            return hits, parse_total(t.text)
+        total = parse_total(t.text)
+        if self.cache:
+            self.cache.set(key, json.dumps({"html": r.text, "total": total}))
+        return parse_search_results(r.text, lang), total
 
     async def act_html(self, doc_id: int, lang: str = "ro") -> str:
+        return (await self.act_page(doc_id, lang)).text
+
+    async def act_page(self, doc_id: int, lang: str = "ro") -> Page:
         key = f"act:{lang}:{doc_id}"
         if self.cache:
-            cached = self.cache.get(key, ACT_TTL)
-            if cached is not None:
-                return cached
-        async with self._session() as c:
-            if lang != "ro":
-                # limba se reține în sesiune
-                await self._get(c, f"{BASE_URL}/cautare/getResults", params={"doc_id": doc_id, "lang": lang})
-            r = await self._get(c, f"{BASE_URL}/cautare/showdetails/{doc_id}", headers=XHR)
+            got = self.cache.get_with_time(key, ACT_TTL)
+            if got is not None:
+                return Page(got[0], _iso(got[1]))
+        try:
+            async with self._session() as c:
+                if lang != "ro":
+                    # limba se reține în sesiune
+                    await self._get(c, f"{BASE_URL}/cautare/getResults", params={"doc_id": doc_id, "lang": lang})
+                r = await self._get(c, f"{BASE_URL}/cautare/showdetails/{doc_id}", headers=XHR)
+        except LegisUnavailable:
+            old = self.cache.get_with_time(key, None) if self.cache else None
+            if old is None:
+                raise
+            log.warning("legis.md inaccesibil; servesc %s din cache expirat", key)
+            return Page(old[0], _iso(old[1]), stale=True)
         if r.history or is_missing_act_page(r.text):
             raise ActNotFound(f"act negăsit: doc_id {doc_id} nu există pe legis.md")
         if self.cache:
             self.cache.set(key, r.text)
-        return r.text
+        return Page(r.text, _iso(time.time()))
 
     async def get_list(self, name: str, lang: str = "ro") -> list[dict]:
         if name not in LIST_NAMES:
@@ -195,11 +230,18 @@ class LegisClient:
         key = f"list:{name}"
         text = self.cache.get(key, LIST_TTL) if self.cache else None
         if text is None:
-            async with self._session() as c:
-                # fără cookie de sesiune, /<name>/getlist răspunde 404 (verificat de pe
-                # conexiunea utilizatorului); o cerere la pagina principală setează sesiunea
-                await self._get(c, f"{BASE_URL}/")
-                r = await self._get(c, f"{BASE_URL}/{name}/getlist", headers=XHR)
+            try:
+                async with self._session() as c:
+                    # fără cookie de sesiune, /<name>/getlist răspunde 404 (verificat de pe
+                    # conexiunea utilizatorului); o cerere la pagina principală setează sesiunea
+                    await self._get(c, f"{BASE_URL}/")
+                    r = await self._get(c, f"{BASE_URL}/{name}/getlist", headers=XHR)
+            except LegisUnavailable:
+                old = self.cache.get_with_time(key, None) if self.cache else None
+                if old is None:
+                    raise
+                log.warning("legis.md inaccesibil; lista %s din cache expirat", name)
+                return parse_list(old[0], lang)
             text = r.text
             try:
                 parse_list(text)

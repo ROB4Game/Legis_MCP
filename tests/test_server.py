@@ -21,11 +21,11 @@ def server():
 
 async def test_tools_listed_with_params(server):
     tools = {t.name: t for t in await server.list_tools()}
-    assert set(tools) == {"search_acts", "get_act_metadata", "get_article", "search_in_act",
-                          "get_act_text", "list_issuers"}
+    assert set(tools) == {"search_acts", "find_act", "get_act_metadata", "list_versions", "get_outline",
+                          "get_article", "get_articles", "search_in_act", "get_act_text", "list_issuers"}
     props = tools["search_acts"].input_schema["properties"]
     assert set(props) == {"query", "in_text", "types", "status", "number", "issuer", "date_from",
-                          "date_to", "limit", "lang"}
+                          "date_to", "limit", "lang", "offset", "sort"}
     assert tools["get_article"].input_schema["required"] == ["doc_id", "article"]
     assert "Caută acte juridice" in tools["search_acts"].description
     assert "\n        " not in tools["get_act_text"].description
@@ -61,3 +61,33 @@ async def test_numeric_args_accepted(server):
     assert json.loads(r.content[0].text)["total_hits"] >= 1  # „Legea nr. 133/2011”
     r = await server.call_tool("list_issuers", {"filter": 1})
     assert not r.is_error
+
+
+async def test_annotations_and_structured_output(server):
+    for t in await server.list_tools():
+        assert t.annotations.read_only_hint is True and t.annotations.open_world_hint is True
+        assert t.annotations.destructive_hint is False
+        assert t.title and t.output_schema["type"] == "object"
+    r = await server.call_tool("get_article", {"doc_id": 155899, "article": "5 alin. (1) lit. b)"})
+    assert r.structured_content["citation"] == "art. 5 alin. (1) lit. b) din Legea nr. 195/2024"
+
+
+async def test_resources(server):
+    templates = {t.uri_template for t in await server.list_resource_templates()}
+    assert templates == {"legis://act/{doc_id}", "legis://act/{doc_id}/article/{article}"}
+    contents = list(await server.read_resource("legis://act/155899/article/5"))
+    data = json.loads(contents[0].content)
+    assert data["text"].startswith("Articolul 5.")
+    act = json.loads(list(await server.read_resource("legis://act/155899"))[0].content)
+    assert act["name"] == "Legea nr. 195/2024" and act["text_start"].startswith("Republica Moldova")
+
+
+async def test_prompts(server):
+    names = {p.name for p in await server.list_prompts()}
+    assert names == {"analizeaza_articol", "cerceteaza_subiect", "istoric_modificari"}
+    r = await server.get_prompt("analizeaza_articol", {"act": "Legea nr. 195/2024", "articol": "5"})
+    assert "find_act" in r.messages[0].content.text
+
+
+def test_instructions_mention_workflow(server):
+    assert "find_act" in server.instructions and "warnings" in server.instructions

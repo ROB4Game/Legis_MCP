@@ -175,7 +175,7 @@ async def test_get_article_superscript():
 
 async def test_get_article_repealed_warning():
     r = await svc(FakeSite()).get_article(26030, "1")
-    assert "ABROGAT" in r["warning"] and "2012-04-14" in r["warning"]
+    assert any("ABROGAT" in w and "2012-04-14" in w for w in r["warnings"])
 
 
 async def test_get_article_not_found():
@@ -184,7 +184,7 @@ async def test_get_article_not_found():
 
 
 async def test_get_article_invalid_ref():
-    with pytest.raises(ServiceError, match="referință de articol invalidă"):
+    with pytest.raises(ServiceError, match="referință invalidă"):
         await svc(FakeSite()).get_article(155899, "cinci")
 
 
@@ -238,3 +238,184 @@ async def test_get_act_text_length_capped_and_bad_offset():
     assert r["length"] == 100_000
     with pytest.raises(ServiceError, match="depășește lungimea"):
         await s.get_act_text(155899, 10_000_000)
+
+
+# --- search_acts: paginare și sortare ----------------------------------------------------------
+
+
+async def test_search_acts_offset_and_sort():
+    s = svc(FakeSite(search_fixture="getAjaxContent_impozit.html"))
+    p1 = await s.search_acts("impozit", limit=10)
+    p2 = await s.search_acts("impozit", limit=10, offset=10)
+    assert p1["next_offset"] == 10 and p2["offset"] == 10
+    assert not {x["doc_id"] for x in p1["results"]} & {x["doc_id"] for x in p2["results"]}
+    asc = await s.search_acts("impozit", limit=556, sort="date_asc")
+    dates = [x["date"] for x in asc["results"]]
+    assert dates == sorted(dates)
+    desc = await s.search_acts("impozit", limit=5, sort="date_desc")
+    assert desc["results"][0]["date"] == max(dates)
+    last = await s.search_acts("impozit", limit=10, offset=550)
+    assert last["returned"] == 6 and last["next_offset"] is None
+
+
+async def test_search_cached_for_paging(tmp_path):
+    from legis_md_mcp.cache import DiskCache
+
+    site = FakeSite(search_fixture="getAjaxContent_impozit.html")
+    s = LegisService(LegisClient(cache=DiskCache(tmp_path / "c.sqlite"), transport=site.transport(),
+                                 min_interval=0, backoff=0))
+    await s.search_acts("impozit", limit=10)
+    n = len(site.requests)
+    await s.search_acts("impozit", limit=10, offset=10)
+    assert len(site.requests) == n
+
+
+# --- find_act --------------------------------------------------------------------------------------
+
+from legis_md_mcp.service import parse_reference  # noqa: E402
+
+
+@pytest.mark.parametrize(
+    "ref,out",
+    [
+        ("LP160 din 30.07.26", {"prefix": "LP", "type_word": None, "number": "160", "year": "2026", "date": "2026-07-30"}),
+        ("LP195/2024", {"prefix": "LP", "type_word": None, "number": "195", "year": "2024", "date": None}),
+        ("Legea nr. 195/2024", {"prefix": None, "type_word": "lege", "number": "195", "year": "2024", "date": None}),
+        ("Codul 218 din 24.10.2008", {"prefix": None, "type_word": "cod", "number": "218", "year": "2008", "date": "2008-10-24"}),
+        ("HG717 din 12.11.2025", {"prefix": "HG", "type_word": None, "number": "717", "year": "2025", "date": "2025-11-12"}),
+        ("LP141-XVI din 26.07.08", {"prefix": "LP", "type_word": None, "number": "141-XVI", "year": "2008", "date": "2008-07-26"}),
+    ],
+)
+def test_parse_reference(ref, out):
+    assert parse_reference(ref) == out
+
+
+def test_parse_reference_invalid():
+    assert parse_reference("ceva fără număr") is None
+
+
+async def test_find_act_by_code_and_year():
+    site = FakeSite(search_fixture="search_nr195_notype.html")
+    r = await svc(site).find_act("LP195/2026")
+    assert r["doc_id"] == 156515
+    assert sent(site)["nr_doc"] == ["195"]
+
+
+async def test_find_act_by_date():
+    site = FakeSite(search_fixture="search_nr160_date.html")
+    r = await svc(site).find_act("LP160 din 30.07.26")
+    assert r["doc_id"] == 155902
+    assert sent(site)["datepicker1"] == ["30.07.2026"]
+
+
+async def test_find_act_type_word_sends_type():
+    site = FakeSite(search_fixture="search_nr195_notype.html")
+    await svc(site).find_act("Hotărârea nr. 195/2026")
+    q = sent(site)
+    assert "39352" in q["tip[]"] and "348121" in q["tip[]"]
+
+
+async def test_find_act_ambiguous_and_missing():
+    s = svc(FakeSite(search_fixture="search_nr195_notype.html"))
+    r = await s.find_act("195/2026")
+    assert "doc_id" not in r and len(r["candidates"]) > 1 and "note" in r
+    with pytest.raises(ServiceError, match="niciun act găsit"):
+        await s.find_act("LP195/1066")
+
+
+# --- versiuni, cuprins ---------------------------------------------------------------------------------
+
+
+async def test_list_versions():
+    r = await svc(FakeSite()).list_versions(157379)
+    years = [v["year"] for v in r["versions"]]
+    assert years == sorted(years, reverse=True) and 2030 in years
+    cur = [v for v in r["versions"] if v["is_current"]]
+    assert cur == [v for v in r["versions"] if v["doc_id"] == 157379]
+    assert r["versions"][0]["url"].startswith("https://www.legis.md/cautare/getResults?doc_id=")
+
+
+async def test_old_version_warning():
+    r = await svc(FakeSite()).get_article(144681, "5")
+    assert any("nu cea curentă" in w and "155899" in w for w in r["warnings"])
+    assert r["act"]["version_year"] == 2024
+
+
+async def test_get_outline():
+    s = svc(FakeSite())
+    r = await s.get_outline(155899)
+    assert r["articles_count"] == 90
+    assert {"kind": "articol", "label": "5", "title": "Principiile prelucrării"} in r["entries"]
+    no_art = await s.get_outline(157379, include_articles=False)
+    assert no_art["entries"] and all(e["kind"] != "articol" for e in no_art["entries"])
+
+
+async def test_get_outline_act_without_articles():
+    r = await svc(FakeSite()).get_outline(151576)
+    assert r["articles_count"] == 0 and "pct. N" in r["note"]
+
+
+# --- get_article: subdiviziuni și citare -------------------------------------------------------------
+
+
+async def test_get_article_alin_lit_and_citation():
+    s = svc(FakeSite())
+    r = await s.get_article(155899, "5 alin. (1) lit. b)")
+    assert r["text"].startswith("b) colectate în scopuri determinate")
+    assert r["citation"] == "art. 5 alin. (1) lit. b) din Legea nr. 195/2024"
+    assert r["article_heading"] == "Articolul 5. Principiile prelucrării"
+    r2 = await s.get_article(155899, "5", alin="2")
+    assert r2["text"].startswith("(2) Operatorul este responsabil")
+    with pytest.raises(ServiceError, match="subdiviziunea nu a fost găsită"):
+        await s.get_article(155899, "5 alin. (7)")
+
+
+async def test_get_article_on_act_without_articles():
+    with pytest.raises(ServiceError, match="actul nu are articole"):
+        await svc(FakeSite()).get_article(151576, "1")
+
+
+async def test_get_articles_ranges_and_missing():
+    r = await svc(FakeSite()).get_articles(157379, "16-17^1, 74, 9999")
+    nums = [a["article"] for a in r["articles"]]
+    assert nums[:4] == ["16", "16^1", "17", "17^1"] and nums[-1] == "74"
+    assert r["not_found"] == ["9999"]
+    assert r["articles"][1]["citation"] == "art. 16^1 din Codul nr. 218/2008"
+
+
+async def test_get_articles_limit():
+    with pytest.raises(ServiceError, match="prea multe articole"):
+        await svc(FakeSite()).get_articles(157379, "1-100")
+
+
+async def test_search_in_act_has_citation():
+    r = await svc(FakeSite()).search_in_act(155899, "principiile prelucrarii")
+    assert r["hits"][0]["citation"] == "art. 5 din Legea nr. 195/2024"
+
+
+async def test_metadata_has_name_and_version_info():
+    m = await svc(FakeSite()).get_act_metadata(155899)
+    assert m["name"] == "Legea nr. 195/2024"
+    assert m["is_current_version"] is True and m["version_year"] == 2026
+    assert m["articles_count"] == 90
+
+
+# --- cache expirat ca rezervă --------------------------------------------------------------------------
+
+
+async def test_stale_cache_served_when_site_down(tmp_path, monkeypatch):
+    import time as _t
+
+    from legis_md_mcp import cache as cm
+    from legis_md_mcp.cache import DiskCache
+
+    site = FakeSite()
+    cache = DiskCache(tmp_path / "c.sqlite")
+    client = LegisClient(cache=cache, transport=site.transport(), min_interval=0, backoff=0, max_retries=0)
+    await LegisService(client).get_article(155899, "5")
+    real = _t.time()
+    monkeypatch.setattr(cm.time, "time", lambda: real + 3 * 24 * 3600)  # cache expirat
+    site.fail_next = ["challenge"]
+    r = await LegisService(client).get_article(155899, "5")
+    assert r["text"].startswith("Articolul 5.")
+    assert any("inaccesibil" in w and "cache" in w for w in r["warnings"])

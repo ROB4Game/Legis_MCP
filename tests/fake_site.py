@@ -28,6 +28,9 @@ ACTS = {
     ("ru", "155899"): "showdetails_155899_ru.html",
     ("ro", "26030"): "showdetails_26030.html",
     ("ro", "157379"): "showdetails_cod218.html",
+    ("ro", "144681"): "showdetails_144681.html",
+    ("ro", "154803"): "showdetails_154803.html",
+    ("ro", "151576"): "showdetails_hg717.html",
 }
 
 
@@ -87,8 +90,10 @@ class FakeSite:
         if path == "/cautare/getTotal":
             if not sess["search"].get("_set"):
                 return httpx.Response(200, headers=headers, content=b"0")
-            total = {"getAjaxContent_noparams.txt": b"8", "getAjaxContent_impozit.html": b"556"}
-            return httpx.Response(200, headers=headers, content=total.get(self.search_fixture, b"0"))
+            import re as _re
+
+            n = len(set(_re.findall(rb"doc_id=(\d+)", _read(self.search_fixture))))
+            return httpx.Response(200, headers=headers, content=str(n).encode())
         if path.startswith("/cautare/showdetails/"):
             doc_id = path.rsplit("/", 1)[1]
             name = ACTS.get((sess["lang"], doc_id))
