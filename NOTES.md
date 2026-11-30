@@ -123,3 +123,14 @@ Format `{"results": [{"id": "...", "name_ro": "...", ...}]}`:
 `/cautare/downloadpdf/<id>` (text, 269 KB) și `/cautare/downloadpdf_act/<id>`
 (fișa, 37 KB): 200 `application/pdf`, `Content-Disposition: attachment`. Fișierul are
 46 de octeți de gunoi înainte de `%PDF`. Serverul MCP întoarce doar URL-ul.
+
+## 6. Observații din parsare
+
+- Codurile din rezultate pot conține litere chirilice identice vizual cu cele latine
+  (Codul contravențional: `CС218/2008`, cu `С` chirilic). Se întorc nemodificate.
+- Antetele lungi de articol sunt rupte pe două linii prin `<br>` (de ex.
+  `Articolul 16^1. Răspunderea contravențională` / `a proprietarului vehiculului`).
+- Data din rezultatele căutării e data adoptării (LP195/2024 → 25-07-2024), deși antetul
+  coloanei spune „Data publicarii”.
+- `/cautare/getResults?doc_id=155899` are versiuni pe ani (2026 → 155899, 2024 → 144681).
+  Serverul folosește doc_id-ul primit, fără să urmărească versiunile.
