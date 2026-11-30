@@ -52,3 +52,12 @@ async def test_get_article_accepts_int_article(server):
     assert json.loads(r.content[0].text)["article"] == "5"
     r = await server.call_tool("get_article", {"doc_id": 157379, "article": "16^1"})
     assert json.loads(r.content[0].text)["article"] == "16^1"
+
+
+async def test_numeric_args_accepted(server):
+    r = await server.call_tool("search_acts", {"query": "protectia datelor", "number": 195, "types": [39351]})
+    assert not r.is_error
+    r = await server.call_tool("search_in_act", {"doc_id": 155899, "keyword": 133, "max_hits": 1})
+    assert json.loads(r.content[0].text)["total_hits"] >= 1  # „Legea nr. 133/2011”
+    r = await server.call_tool("list_issuers", {"filter": 1})
+    assert not r.is_error
