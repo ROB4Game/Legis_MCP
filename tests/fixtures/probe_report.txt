@@ -1,0 +1,297 @@
+--- 1. getResults (căutare)
+URL final: https://www.legis.md/cautare/getResults?search_string=protectia+datelor+cu+caracter+personal&tip%5B%5D=39351&search_type=1&document_status=0&lang=ro
+Status: 200  Content-Type: text/html; charset=UTF-8  Lungime: 29357
+Set-Cookie: ci_session | __cf_bm
+doc_id-uri în HTML: 0 -> []
+155899 prezent: False
+Cookie-uri în client după căutare: {'ci_session': 'bnqcvtmu75am4hdm1p23vfokrdbjhvk0', '__cf_bm': '0ytCAe9GCIf8UE_OPWvyH8cgA1C8pAFHHLf2i4f_UD0-1796072611.4144397-1.0.1.1-VWg_fgA9lKWURCf1h4WU.GuOiD0ACCl78jT56gGlSZ_3ejpvJJZTZbCHUbiaL7cH1jhRcj9k7k4EVIjor4iDYxwyx.8GNajuJiejRrFQG2AZ6nb7cUBbMxftZk90ptzz'}
+--- 2. justicejs
+URL final: https://www.legis.md/cautare/justicejs
+Status: 200  Content-Type: text/html; charset=UTF-8  Lungime: 19646
+'getAjaxContent' apare de 1 ori
+  [getAjaxContent #0]
+'checked') ? $('#f19').val() : "";
+		f20 = $('#f20').prop('checked') ? $('#f20').val() : "";
+
+		mi = $('#ministere').val();
+		ag = $('#agentii').val();
+		al = $('#alte').val();
+	}
+
+	extra = '&f0=' + f0 + '&f1=' + f1 + '&f2=' + f2 + '&f3=' + f3 + '&f4=' + f4 + '&f5=' + f5 + '&f6=' + f6 + '&f7=' + f7 + '&f8=' + f8 + '&f9=' + f9 + '&f10=' + f10 + '&f11=' + f11 + '&f12=' + f12 + '&f13=' + f13 + '&f14=' + f14 + '&f15=' + f15 + '&f16=' + f16 + '&f17=' + f17 + '&f18=' + f18 + '&f19=' + f19 + '&f20=' + f20 + '&mi=' + mi + '&ag=' + ag + '&al=' + al;
+	getval = 'filter_title=' + title + '&filtru=' + filtru + extra;
+
+	$('#response').show();
+
+	$.ajax({
+		url : 'https://www.legis.md/cautare/getAjaxContent',
+		type : 'get',
+		data : getval,
+		success : function (json) {
+			$.ajax({
+				url : 'https://www.legis.md/cautare/getTotal',
+				type : 'get',
+				data : '',
+				beforeSend : function () {},
+				success : function (total) {
+					//$('.contentload').show();
+					$('#totalresults').html(total);
+					$('#response').fadeOut();
+
+					//if(total > 1000) {
+					//    alert ("Conform criteriilor dvs. au fost găsite un număr mare de documente, vor fi vizualizate doar citeva, scimbați criteriul de cautare");
+					//}
+						total_pages = Math.round(total / 10);
+				}
+			});
+			$('#contentload').html(json);
+		}
+	});
+	//code
+}
+
+var setat = 0;
+
+function removeParameter(curu
+
+'getTotal' apare de 1 ori
+  [getTotal #0]
+'#agentii').val();
+		al = $('#alte').val();
+	}
+
+	extra = '&f0=' + f0 + '&f1=' + f1 + '&f2=' + f2 + '&f3=' + f3 + '&f4=' + f4 + '&f5=' + f5 + '&f6=' + f6 + '&f7=' + f7 + '&f8=' + f8 + '&f9=' + f9 + '&f10=' + f10 + '&f11=' + f11 + '&f12=' + f12 + '&f13=' + f13 + '&f14=' + f14 + '&f15=' + f15 + '&f16=' + f16 + '&f17=' + f17 + '&f18=' + f18 + '&f19=' + f19 + '&f20=' + f20 + '&mi=' + mi + '&ag=' + ag + '&al=' + al;
+	getval = 'filter_title=' + title + '&filtru=' + filtru + extra;
+
+	$('#response').show();
+
+	$.ajax({
+		url : 'https://www.legis.md/cautare/getAjaxContent',
+		type : 'get',
+		data : getval,
+		success : function (json) {
+			$.ajax({
+				url : 'https://www.legis.md/cautare/getTotal',
+				type : 'get',
+				data : '',
+				beforeSend : function () {},
+				success : function (total) {
+					//$('.contentload').show();
+					$('#totalresults').html(total);
+					$('#response').fadeOut();
+
+					//if(total > 1000) {
+					//    alert ("Conform criteriilor dvs. au fost găsite un număr mare de documente, vor fi vizualizate doar citeva, scimbați criteriul de cautare");
+					//}
+						total_pages = Math.round(total / 10);
+				}
+			});
+			$('#contentload').html(json);
+		}
+	});
+	//code
+}
+
+var setat = 0;
+
+function removeParameter(cururl, clearparam){
+	var url = cururl;
+	var uri = url.split("?");
+	var vars = uri[1].split("&");
+	var newurl = ""; // = "https://w
+
+'getval' apare de 2 ori
+  [getval #0]
+
+		f17 = $('#f17').prop('checked') ? $('#f17').val() : "";
+		f18 = $('#f18').prop('checked') ? $('#f18').val() : "";
+		f19 = $('#f19').prop('checked') ? $('#f19').val() : "";
+		f20 = $('#f20').prop('checked') ? $('#f20').val() : "";
+
+		mi = $('#ministere').val();
+		ag = $('#agentii').val();
+		al = $('#alte').val();
+	}
+
+	extra = '&f0=' + f0 + '&f1=' + f1 + '&f2=' + f2 + '&f3=' + f3 + '&f4=' + f4 + '&f5=' + f5 + '&f6=' + f6 + '&f7=' + f7 + '&f8=' + f8 + '&f9=' + f9 + '&f10=' + f10 + '&f11=' + f11 + '&f12=' + f12 + '&f13=' + f13 + '&f14=' + f14 + '&f15=' + f15 + '&f16=' + f16 + '&f17=' + f17 + '&f18=' + f18 + '&f19=' + f19 + '&f20=' + f20 + '&mi=' + mi + '&ag=' + ag + '&al=' + al;
+	getval = 'filter_title=' + title + '&filtru=' + filtru + extra;
+
+	$('#response').show();
+
+	$.ajax({
+		url : 'https://www.legis.md/cautare/getAjaxContent',
+		type : 'get',
+		data : getval,
+		success : function (json) {
+			$.ajax({
+				url : 'https://www.legis.md/cautare/getTotal',
+				type : 'get',
+				data : '',
+				beforeSend : function () {},
+				success : function (total) {
+					//$('.contentload').show();
+					$('#totalresults').html(total);
+					$('#response').fadeOut();
+
+					//if(total > 1000) {
+					//    alert ("Conform criteriilor dvs. au fost găsite un număr mare de documente, vor fi vizualizate doar citeva, scimbați criteriul de cautare");
+					//}
+						total_pag
+
+  [getval #1]
+$('#f20').prop('checked') ? $('#f20').val() : "";
+
+		mi = $('#ministere').val();
+		ag = $('#agentii').val();
+		al = $('#alte').val();
+	}
+
+	extra = '&f0=' + f0 + '&f1=' + f1 + '&f2=' + f2 + '&f3=' + f3 + '&f4=' + f4 + '&f5=' + f5 + '&f6=' + f6 + '&f7=' + f7 + '&f8=' + f8 + '&f9=' + f9 + '&f10=' + f10 + '&f11=' + f11 + '&f12=' + f12 + '&f13=' + f13 + '&f14=' + f14 + '&f15=' + f15 + '&f16=' + f16 + '&f17=' + f17 + '&f18=' + f18 + '&f19=' + f19 + '&f20=' + f20 + '&mi=' + mi + '&ag=' + ag + '&al=' + al;
+	getval = 'filter_title=' + title + '&filtru=' + filtru + extra;
+
+	$('#response').show();
+
+	$.ajax({
+		url : 'https://www.legis.md/cautare/getAjaxContent',
+		type : 'get',
+		data : getval,
+		success : function (json) {
+			$.ajax({
+				url : 'https://www.legis.md/cautare/getTotal',
+				type : 'get',
+				data : '',
+				beforeSend : function () {},
+				success : function (total) {
+					//$('.contentload').show();
+					$('#totalresults').html(total);
+					$('#response').fadeOut();
+
+					//if(total > 1000) {
+					//    alert ("Conform criteriilor dvs. au fost găsite un număr mare de documente, vor fi vizualizate doar citeva, scimbați criteriul de cautare");
+					//}
+						total_pages = Math.round(total / 10);
+				}
+			});
+			$('#contentload').html(json);
+		}
+	});
+	//code
+}
+
+var setat = 0;
+
+function removeParameter(cururl, clearparam){
+	var url = cururl;
+
+'changePagination' apare de 1 ori
+  [changePagination #0]
+(!$.urlParam(newurl, 'lang')) {
+	          newurl = newurl + '&lang=' + 'ro';
+        	 }
+		location.href = newurl;
+	});
+
+
+});
+var closef = 0;
+function closePage() {
+	if (closef == 0) {
+		// window.location = base_url;
+		// SK@1217
+		window.top.close();
+	} else {
+
+		pageurl = base_url + 'cautare/rezultate';
+		window.history.pushState({
+			path : pageurl
+		}, '', pageurl);
+		$('#results').show();
+		$('#details').html('');
+	}
+}
+var slideform = 0;
+function showslideform() {
+	if (slideform == 0) {
+		$('.slide-form').show();
+		slideform = 1;
+		//code
+	} else {
+		$('.slide-form').hide();
+		slideform = 0;
+	}
+}
+var next_page = 1;
+var current_page = 1;
+
+function changePagination(id, total) {
+
+	$('.active').removeClass('active');
+	current_page = id;
+	next_page = id + 1;
+	var onid = "#page" + id;
+	$(onid).addClass('active');
+	if (id > 1)
+		prev_page = id - 1;
+	else
+		prev_page = 0;
+
+	$('.table').hide();
+	$('.d' + current_page).show();
+
+	displayPageNumbers(id, total);
+
+}
+
+function IncreasePagination(total) {
+	$('.active').removeClass('active');
+	if (parseInt(current_page) != total)
+		current_page = parseInt(current_page) + 1;
+	id = current_page;
+	var onid = "#page" + id;
+	$(onid).addClass('active');
+	$('.table').hide();
+	$('.d' + current_page).show();
+
+	displayPageNumbers(id, total);
+}
+
+function DecreasePagination(total) {
+
+	$('.activ
+
+--- 2b. getAjaxContent fără parametri (aceeași sesiune)
+URL final: https://www.legis.md/cautare/getAjaxContent
+Status: 200  Content-Type: text/html; charset=UTF-8  Lungime: 2683
+Set-Cookie: ci_session
+doc_id-uri: 8; început răspuns: '<table class="table d1">\n\t<thead><tr>\n\t\t<th class="col-md-2">Nr. doc. / Data publicarii</th>\n\t\t<th>Titlu</th>\n\t</tr></thead>\n\t<tbody>\n\t\t\t<tr>\n\t<td>(LP160/2026)<br/>30-07-2026</td>\n<td><a href="https://www.legis.md//cautare/getResults?doc_id=155902&lang=ro" target="_blank" >privind protecția datelor '
+--- 2b. getTotal fără parametri (aceeași sesiune)
+URL final: https://www.legis.md/cautare/getTotal
+Status: 200  Content-Type: text/html; charset=UTF-8  Lungime: 1
+Set-Cookie: ci_session
+doc_id-uri: 0; început răspuns: '8'
+--- 3. doc_id=155899
+URL final: https://www.legis.md/cautare/getResults?doc_id=155899&lang=ro
+Status: 200  Content-Type: text/html; charset=UTF-8  Lungime: 6286
+'Articolul 5.' prezent: False
+'Principiile prelucr' prezent: False
+'MODIFICAT' prezent: False
+'LP160' prezent: False
+'Monitorul Oficial' prezent: False
+--- 4. pagina principală
+URL final: https://www.legis.md/
+Status: 200  Content-Type: text/html; charset=UTF-8  Lungime: 14689
+<select name="emitent[]"> găsit: True; opțiuni: 0
+--- 5. downloadpdf/155899
+URL final: https://www.legis.md/cautare/downloadpdf/155899
+Status: 200  Content-Type: application/pdf  Lungime: 269434
+Începe cu %PDF: False
+--- 5. downloadpdf_act/155899
+URL final: https://www.legis.md/cautare/downloadpdf_act/155899
+Status: 200  Content-Type: application/pdf  Lungime: 37406
+Începe cu %PDF: False
+--- 6. 5 cereri succesive la ~1 s: [200, 200, 200, 200, 200]
+--- 7. User-Agent implicit httpx
+URL final: https://www.legis.md/cautare/getResults?doc_id=155899&lang=ro
+Status: 403  Content-Type: text/html; charset=UTF-8  Lungime: 5585
+ATENȚIE: cf-mitigated=challenge (challenge Cloudflare)
+Set-Cookie: __cf_bm

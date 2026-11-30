@@ -1,0 +1,75 @@
+--- A. showdetails/155899
+URL: https://www.legis.md/cautare/showdetails/155899
+Status: 200  Content-Type: text/html; charset=UTF-8  Lungime: 419833
+  'Articolul 5.' prezent: True (de 1 ori)
+  'Principiile prelucr' prezent: True (de 1 ori)
+  'Articolul 1.' prezent: True (de 1 ori)
+  'MODIFICAT' prezent: True (de 1 ori)
+  'LP160' prezent: True (de 5 ori)
+  'Monitorul Oficial' prezent: True (de 4 ori)
+  'Publicat' prezent: True (de 2 ori)
+  '^1' prezent: False (de 0 ori)
+--- A2. showdetails/26030 (LP17/2007, marcat Abrogat)
+URL: https://www.legis.md/cautare/showdetails/26030
+Status: 200  Content-Type: text/html; charset=UTF-8  Lungime: 81608
+  'ABROGAT' prezent: False
+--- A3. showdetails/999999999 (inexistent)
+URL: https://www.legis.md/index.php
+Status: 200  Content-Type: text/html; charset=UTF-8  Lungime: 13575
+  început: '<!DOCTYPE html>\r\n<html lang="ro">\r\n<head>\r\n  <meta charset="utf-8">\r\n  <title>Registrul de Stat</title>\r\n  <meta http-equiv="X-UA-Compatible" content="IE=edge">\r\n  <meta name="viewport" content="width=device-width, initial-scale=1">\r\n  <meta name="description" content="">\r\n  <meta name="author" cont'
+--- A4. showdetails/155899?lang=ru
+URL: https://www.legis.md/cautare/showdetails/155899?lang=ru
+Status: 200  Content-Type: text/html; charset=UTF-8  Lungime: 419833
+  'Статья' prezent: False; 'Articolul' prezent: True
+--- B. emitent/getlist
+URL: https://www.legis.md/emitent/getlist
+Status: 200  Content-Type: text/html; charset=UTF-8  Lungime: 75976
+  chei top: ['results']; nr. elemente: 227; primul: {"id": "334032", "name_ro": "ACADEMIA DE ȘTIINȚE", "name_ru": "АКАДЕМИЯ НАУК", "parent_id": "0", "sort_order": "99"}
+--- B. tip/getlist
+URL: https://www.legis.md/tip/getlist
+Status: 200  Content-Type: text/html; charset=UTF-8  Lungime: 4626
+  chei top: ['results']; nr. elemente: 110; primul: {"id": "39349", "name_ro": "CONVENŢIE"}
+--- B. document_status/getlist
+URL: https://www.legis.md/document_status/getlist
+Status: 200  Content-Type: text/html; charset=UTF-8  Lungime: 767
+  chei top: ['results']; nr. elemente: 5; primul: {"id": "0", "name_ro": "Toate", "name_ru": "Все", "sort_order": "0"}
+--- B. search_type/getlist
+URL: https://www.legis.md/search_type/getlist
+Status: 200  Content-Type: text/html; charset=UTF-8  Lungime: 426
+  chei top: ['results']; nr. elemente: 2; primul: {"id": "1", "name_ro": "CAUTARE IN TITLU", "name_ru": "В ЗАГОЛОВКЕ (МОРФОЛОГИЧЕСКИЙ)"}
+--- B. publication_status/getlist
+URL: https://www.legis.md/publication_status/getlist
+Status: 200  Content-Type: text/html; charset=UTF-8  Lungime: 806
+  chei top: ['results']; nr. elemente: 9; primul: {"id": "0", "name_ro": " - TOATE - ", "name_ru": " - ВСЕ - ", "sort_order": "0"}
+--- C1. getResults impozit
+URL: https://www.legis.md/cautare/getResults?search_string=impozit&search_type=1&document_status=0&lang=ro
+Status: 200  Content-Type: text/html; charset=UTF-8  Lungime: 29109
+--- C2. getAjaxContent după căutarea 'impozit'
+URL: https://www.legis.md/cautare/getAjaxContent
+Status: 200  Content-Type: text/html; charset=UTF-8  Lungime: 220868
+  doc_id-uri: 556; <tr>: 612
+--- C3. getTotal
+URL: https://www.legis.md/cautare/getTotal
+Status: 200  Content-Type: text/html; charset=UTF-8  Lungime: 3
+  total: '556'
+--- C4. getAjaxContent cu parametrii JS goi
+URL: https://www.legis.md/cautare/getAjaxContent?filter_title=&filtru=&f0=&f1=&f2=&f3=&f4=&f5=&f6=&f7=&f8=&f9=&f10=&f11=&f12=&f13=&f14=&f15=&f16=&f17=&f18=&f19=&f20=&mi=&ag=&al=
+Status: 200  Content-Type: text/html; charset=UTF-8  Lungime: 220868
+  doc_id-uri: 556
+--- D1 nr_doc=195 tip=lege: status 200, doc_id-uri 17, total '17', 155899 prezent: True
+--- D2 datepicker1=25.07.2024 tip=lege: status 200, doc_id-uri 1, total '1', 155899 prezent: True
+--- D3 status=4 abrogat: status 200, doc_id-uri 1, total '1', 155899 prezent: True
+--- D4 in text (search_type=2): status 200, doc_id-uri 1, total '1', 155899 prezent: True
+--- D5 fara diacritice vs cu: status 200, doc_id-uri 1, total '1', 155899 prezent: True
+--- E. getAjaxContent cu client nou (fără sesiune)
+URL: https://www.legis.md/cautare/getAjaxContent
+Status: 200  Content-Type: text/html; charset=UTF-8  Lungime: 822
+  doc_id-uri: 0; început: '\n<div style="border:1px solid #990000;padding-left:20px;margin:0 0 10px 0;">\n\n<h4>A PHP Error was encountered</h4>\n\n<p>Severity: Notice</p>\n<p>Message:  Undefined index: search_type</p>\n<p>Filename: m'
+--- F. downloadpdf/155899
+URL: https://www.legis.md/cautare/downloadpdf/155899
+Status: 200  Content-Type: application/pdf  Lungime: 269434
+  primii 16 octeți: b'q 10.500 0 0 12.'; Content-Disposition: attachment; filename="155899.pdf"; '%PDF' la poziția: 46
+--- F. downloadpdf_act/155899
+URL: https://www.legis.md/cautare/downloadpdf_act/155899
+Status: 200  Content-Type: application/pdf  Lungime: 37406
+  primii 16 octeți: b'q 10.500 0 0 12.'; Content-Disposition: attachment; filename="155899_act_juridic.pdf"; '%PDF' la poziția: 46

@@ -1,0 +1,28 @@
+--- 1. showdetails/144681: 200, 418104 B
+  versiuni (class, an, doc_id): [('', '2026', '155899'), (' active ', '2024', '144681')]
+  fișa: LEGE Nr. 195 din 25.07.2024 privind protecția datelor cu caracter personal | LEGE Nr. 195 din 25.07.2024 privind protecția datelor cu caracter personal | LEGE | 25.07.2024 | 23.08.2024 | Publicat : 23.08.2024 în MONITORUL OFICIAL Nr. 367-369 art. 574 | 23.08.2024 |  | - | PARLAMENTUL
+  primele linii roșii: []
+  'Articolul 5.' 1, 'Articolul 16<sup>1</sup>' 0
+--- 1. showdetails/154803: 200, 2559615 B
+  versiuni (class, an, doc_id): [(' active ', '2030', '154803'), ('', '2028', '154800'), ('', '2027', '156883'), ('', '2026', '157379'), ('', '2025', '152867'), ('', '2024', '146254'), ('', '2023', '140254'), ('', '2022', '133114')]
+  fișa: COD Nr. 218 din 24.10.2008 CODUL CONTRAVENŢIONAL AL REPUBLICII MOLDOVA* | COD Nr. 218 din 24.10.2008 CODUL CONTRAVENŢIONAL AL REPUBLICII MOLDOVA* | COD | 24.10.2008 | 17.03.2017 | Publicat : 17.03.2017 în MONITORUL OFICIAL Nr. 78-84 art. 100 | 16.01.2009 | LP178 din 24.08.26, MO448-451/14.09.26 art.473; &icirc;n aplicare din data intrării &icirc;n vigoare a tratatului de ade | - | PARLAMENTUL
+  primele linii roșii: ['MODIFICAT', 'abrogat.', 'abrogată;']
+  'Articolul 5.' 1, 'Articolul 16<sup>1</sup>' 1
+--- 1. showdetails/146254: 200, 2372920 B
+  versiuni (class, an, doc_id): [('', '2030', '154803'), ('', '2028', '154800'), ('', '2027', '156883'), ('', '2026', '157379'), ('', '2025', '152867'), (' active ', '2024', '146254'), ('', '2023', '140254'), ('', '2022', '133114')]
+  fișa: COD Nr. 218 din 24.10.2008 CODUL CONTRAVENŢIONAL AL REPUBLICII MOLDOVA* | COD Nr. 218 din 24.10.2008 CODUL CONTRAVENŢIONAL AL REPUBLICII MOLDOVA* | COD | 24.10.2008 | 17.03.2017 | Publicat : 17.03.2017 în MONITORUL OFICIAL Nr. 78-84 art. 100 | 16.01.2009 | LP271 din 28.11.24, MO529-532/18.12.24 art.722; &icirc;n vigoare 18.12.24 HCC26 din 12.12.24, MO529-532/18.12.24 art.200 | - | PARLAMENTUL
+  primele linii roșii: []
+  'Articolul 5.' 1, 'Articolul 16<sup>1</sup>' 1
+--- 1. showdetails/26028: 200, 61646 B
+  versiuni (class, an, doc_id): [('', '2012', '26030'), ('', '2008', '26029'), (' active ', '2007', '26028')]
+  fișa: LEGE Nr. 17 din 15.02.2007 cu privire la protecţia datelor cu caracter personal | LEGE Nr. 17 din 15.02.2007 cu privire la protecţia datelor cu caracter personal | LEGE | 15.02.2007 | 27.07.2007 | Publicat : 27.07.2007 în MONITORUL OFICIAL Nr. 107-111 art. 468 | 27.07.2007 | &nbsp; | 14.04.2012 | PARLAMENTUL
+  primele linii roșii: []
+  'Articolul 5.' 1, 'Articolul 16<sup>1</sup>' 0
+--- 2a LP160 din 30.07.26: total '1', primele: [('LP160/2026', '30-07-2026', '155902')]
+--- 2b nr 195 fără dată, fără tip: total '129', primele: [('LP195/2026', '24-08-2026', '156515'), ('OANSA195/2026', '11-05-2026', '154834'), ('OSV195/2026', '30-04-2026', '154602'), ('HG195/2026', '15-04-2026', '153949'), ('DG195/2025', '29-12-2025', '152347'), ('OMIDR195/2025', '03-12-2025', '151953')]
+--- 2c LP255 din 29.10.26: total '1', primele: [('LP255/2026', '29-10-2026', '157364')]
+--- 2d LP133 din 08.07.11: total '1', primele: [('LP133/2011', '08-07-2011', '148996')]
+--- 2e HG717 din 12.11.2025: total '1', primele: [('HG717/2025', '12-11-2025', '151576')]
+--- 2f Constituția (tip 39367): total '5', primele: [('CRM1/1994', '29-07-1994', '145723'), ('CMAE8/1992', '22-12-1992', '117976'), ('CMAE8/1964', '10-07-1964', '115714'), ('CMAE233/1945', '16-11-1945', '115587'), ('CMAE8/1945', '01-10-1945', '115665')]
+--- 3. showdetails/151576 (HG717/2025): 200, 11196 B, 'Articolul' 0, linii '1.' la început: 0
+  fișa: HOTĂRÂRE Nr. 717 din 12.11.2025 cu privire la aprobarea proiectului de lege pentru denunțarea Acordului privind principi | HOTĂRÂRE Nr. 717 din 12.11.2025 cu privire la aprobarea proiectului de lege pentru denunțarea Acordului privind principi | HOTĂRÂRE | 12.11.2025 | 13.11.2025 | Publicat : 13.11.2025 în MONITORUL OFICIAL Nr. 565-568 art. 729 | 13.11.2025 |  | - | GUVERNUL

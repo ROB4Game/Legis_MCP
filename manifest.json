@@ -1,0 +1,89 @@
+{
+  "$schema": "https://raw.githubusercontent.com/modelcontextprotocol/mcpb/main/schemas/mcpb-manifest-v0.4.schema.json",
+  "manifest_version": "0.4",
+  "name": "legis-md",
+  "display_name": "legis.md – Registrul de stat al actelor juridice (Moldova)",
+  "version": "0.2.0",
+  "description": "Caută și citește acte juridice ale Republicii Moldova direct de pe legis.md: articole, alineate, versiuni, modificări, citare.",
+  "long_description": "Server MCP local care interoghează legis.md fără browser. Găsește acte după referință sau termeni, întoarce articole și subdiviziuni cu citare formatată, cuprinsul, versiunile și actele modificatoare, cu avertismente pentru acte abrogate sau versiuni vechi. Necesită o conexiune pe care legis.md nu o blochează (de pe IP-uri de datacenter Cloudflare cere verificare).",
+  "author": {
+    "name": "ROB4Game"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/ROB4Game/Legis_MCP"
+  },
+  "keywords": [
+    "legis.md",
+    "moldova",
+    "legislatie",
+    "lege",
+    "juridic"
+  ],
+  "server": {
+    "type": "uv",
+    "entry_point": "mcpb_entry.py",
+    "mcp_config": {
+      "command": "uv",
+      "args": [
+        "run",
+        "--directory",
+        "${__dirname}",
+        "legis-md-mcp"
+      ]
+    }
+  },
+  "tools": [
+    {
+      "name": "search_acts",
+      "description": "Caută acte juridice pe legis.md."
+    },
+    {
+      "name": "find_act",
+      "description": "Găsește doc_id-ul unui act după referința lui: „Legea nr. 195/2024”, „LP195/2024”,"
+    },
+    {
+      "name": "get_act_metadata",
+      "description": "Metadatele unui act: nume pentru citare, emitent, tip, număr, dată, titlu, publicare în"
+    },
+    {
+      "name": "list_versions",
+      "description": "Versiunile pe ani ale unui act (doc_id diferit pentru fiecare an), cu versiunea curentă marcată."
+    },
+    {
+      "name": "get_outline",
+      "description": "Cuprinsul actului: cărți, titluri, capitole, secțiuni și articole (număr + denumire)."
+    },
+    {
+      "name": "get_article",
+      "description": "Textul unui articol sau al unei subdiviziuni: „5”, „5^1”, „art. 12”, „5 alin. (1) lit. b)”,"
+    },
+    {
+      "name": "get_articles",
+      "description": "Mai multe articole într-un apel: „1-5, 7, 12^1” sau o listă. Maximum 50 de articole"
+    },
+    {
+      "name": "search_in_act",
+      "description": "Caută un cuvânt sau o expresie în textul unui act (fără diacritice/majuscule)."
+    },
+    {
+      "name": "get_act_text",
+      "description": "Textul integral al actului, paginat: offset și length în caractere (maxim 100000)."
+    },
+    {
+      "name": "list_issuers",
+      "description": "Lista emitenților de pe legis.md ({id, name}), opțional filtrată după un fragment de nume."
+    }
+  ],
+  "prompts_generated": true,
+  "compatibility": {
+    "platforms": [
+      "darwin",
+      "win32",
+      "linux"
+    ],
+    "runtimes": {
+      "python": ">=3.11"
+    }
+  }
+}
