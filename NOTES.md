@@ -1,58 +1,75 @@
 # NOTES: investigarea legis.md (pasul 0)
 
-## Stare: NEFINALIZAT
+## Stare: runda 1 făcută, runda 2 de rulat (`scripts/probe2.py`)
 
-Pasul 0 nu s-a putut finaliza din mediul cloud în care a fost scris proiectul.
-Concluziile despre endpoint-uri, parametri și formatul răspunsurilor lipsesc
-până la rularea `scripts/probe.py` de pe o conexiune care trece de Cloudflare.
+## Accesul
 
-## Ce s-a verificat (30.11.2026, dintr-un container cloud, IP de datacenter, Cloudflare POP `IAD`)
+- Dintr-un container cloud (IP de datacenter, Cloudflare POP `IAD`), toate
+  cererile primesc 403 `cf-mitigated: challenge`, inclusiv `robots.txt` și
+  Chromium headless. Fixture: `tests/fixtures/cloudflare_challenge.html`.
+- De pe conexiunea utilizatorului (runda 1, `tests/fixtures/probe_report.txt`):
+  - httpx cu User-Agent Chrome și antete `Accept` / `Accept-Language`: **200**.
+  - httpx cu User-Agent-ul implicit: **403 challenge**. Concluzie: un UA de browser e obligatoriu.
+  - 5 cereri la ~1 s: toate 200, fără 429.
+- Serverul trebuie să detecteze challenge-ul (`cf-mitigated` sau titlul
+  „Just a moment...”) și să întoarcă eroarea „legis.md inaccesibil”.
 
-Toate cererile către `www.legis.md` și `legis.md` primesc **HTTP 403** cu
-antetul `cf-mitigated: challenge` și pagina „Just a moment...” (Cloudflare
-managed challenge, `cType: 'managed'`). Exemplu brut: `tests/fixtures/cloudflare_challenge.html`.
+## Căutarea (confirmat, runda 1)
 
-| Cerere | Rezultat |
-|---|---|
-| `GET /` | 403, challenge |
-| `GET /robots.txt` | 403, challenge |
-| `GET /cautare/getResults?search_string=...&tip[]=39351&search_type=1&document_status=0&lang=ro` | 403, challenge, 0 linkuri `doc_id` |
-| `GET /cautare/justicejs` | 403, challenge |
-| `GET /cautare/getAjaxContent`, `GET /cautare/getTotal` | 403, challenge |
-| `GET /cautare/getResults?doc_id=155899&lang=ro` | 403, challenge |
-| `GET /cautare/downloadpdf/155899`, `/downloadpdf_act/155899` | 403, challenge |
+Fluxul e bazat pe sesiune (CodeIgniter, cookie `ci_session`):
 
-Clienți încercați, toți cu același rezultat:
-- curl cu User-Agent Chrome 130, `Accept`, `Accept-Language: ro-RO`
-- httpx cu aceleași antete, apoi cu User-Agent-ul implicit httpx
-- Chromium headless (Playwright), așteptare 30 s: pagina rămâne „Just a moment...”
+1. `GET /cautare/getResults?search_string=...&tip[]=...&search_type=...&document_status=...&lang=ro`
+   → 200, setează `ci_session` și `__cf_bm`. HTML-ul **nu** conține rezultate (0 linkuri `doc_id`).
+2. `GET /cautare/getAjaxContent` (fără parametri, același client/cookie-uri)
+   → fragment HTML `<table class="table d1">` cu rezultatele căutării din sesiune.
+   Pentru căutarea de test: 8 rezultate, inclusiv 155899.
+   JS-ul trimite și `filter_title`, `filtru`, `f0..f20`, `mi`, `ag`, `al` (filtre
+   secundare); fără ei răspunsul e complet.
+3. `GET /cautare/getTotal` → text simplu cu numărul total (`8`).
 
-Challenge-ul se aplică pe toată zona, inclusiv `robots.txt`, deci nu depinde de
-endpoint sau de user-agent. Cel mai probabil depinde de reputația IP-ului
-(datacenter). Asta e o deducție, nu un fapt verificat.
+Formatul unui rând (`tests/fixtures/getAjaxContent_noparams.txt`):
 
-Necunoscut încă:
-- dacă legis.md aplică challenge-ul și IP-urilor rezidențiale sau din Moldova
-  pentru clienți non-browser (verificarea ta din browser nu răspunde la asta: un
-  browser real rezolvă challenge-ul automat, adesea fără să-l vezi);
-- toate punctele din secțiunea „Ce NU știu” a specificației.
-
-## Pasul următor
-
-De rulat pe mașina pe care va funcționa serverul MCP:
-
-```
-uv sync
-uv run python scripts/probe.py
+```html
+<tr>
+  <td>(LP195/2024)<br/>25-07-2024<div><font color="#00FF7F">Modificat</font></div></td>
+  <td><a href="https://www.legis.md//cautare/getResults?doc_id=155899&lang=ro" target="_blank">privind protecția datelor cu caracter personal</a></td>
+</tr>
 ```
 
-Scriptul salvează în `tests/fixtures/`:
-`search_getResults.html`, `justicejs.js`, `getAjaxContent_noparams.txt`,
-`getTotal_noparams.txt`, `act_155899.html`, `home.html`, `probe_report.txt`.
+- cod `(LP195/2024)`, data `DD-MM-YYYY`, statut opțional (`Modificat`, `Abrogat`) în `<div><font>`.
+- titlul poate conține entități HTML (`&icirc;`, `&nbsp;`) și rânduri noi.
+- URL-ul are `//` dublu.
 
-Interpretare:
-- Dacă `probe_report.txt` conține `cf-mitigated=challenge`, legis.md blochează
-  și clienții HTTP simpli de pe acea conexiune. Atunci o abordare fără browser nu
-  funcționează, iar decizia (browser automatizat sau altă sursă) e a ta.
-- Dacă statusurile sunt 200, fișierele salvate sunt baza pentru parsere și
-  pentru restul acestui document.
+## Pagina actului (confirmat, runda 1)
+
+`GET /cautare/getResults?doc_id=155899&lang=ro` întoarce doar un schelet de
+6 KB (`<title>LP195/2024</title>`) care apelează `showDetails(null, 155899)`.
+Textul nu e în HTML-ul inițial. Din `justicejs.js`, `showDetails` încarcă:
+
+- `GET /cautare/showdetails/<id>` → HTML-ul cu antetul și textul actului (**de verificat în runda 2**).
+
+## Listele (din `justicejs.js`, de verificat în runda 2)
+
+`<select name="emitent[]">` de pe pagina principală e gol în HTML; opțiunile
+vin din JSON, de forma `{results: [{id, name_ro, ...}]}`:
+
+- `GET /emitent/getlist`
+- `GET /tip/getlist`
+- `GET /document_status/getlist`
+- `GET /search_type/getlist`
+- `GET /publication_status/getlist`
+
+## PDF (runda 1)
+
+`/cautare/downloadpdf/155899` (269 434 octeți) și `/cautare/downloadpdf_act/155899`
+(37 406 octeți) răspund 200 `application/pdf`, dar conținutul nu începe cu `%PDF`.
+Cauza e de aflat în runda 2.
+
+## Deschis (runda 2)
+
+- conținutul `showdetails/<id>`: antet, statut, modificări, articole, act abrogat, id inexistent, `lang=ru`
+- formatul listelor JSON
+- dacă `getAjaxContent` întoarce toate rezultatele pentru căutări mari („impozit”, 556 după spec)
+- dacă `getAjaxContent` fără sesiune întoarce ceva
+- formatul filtrelor `nr_doc`, `datepicker1`, `document_status=4`, `search_type=2`
+- primii octeți ai PDF-urilor
