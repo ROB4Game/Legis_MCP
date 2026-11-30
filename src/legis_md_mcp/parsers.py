@@ -350,8 +350,19 @@ class Act:
     # -- cuprins -----------------------------------------------------------
 
     def outline(self) -> list[dict]:
+        """Cuprinsul, în ordinea din text. La actele fără articole include anexele și punctele
+        („N.”), iar fiecare intrare are câmpul annex (None = corpul hotărârii)."""
         lines = self.text.split("\n")
         art_by_start = {a.start: a for a in self.articles}
+        parts = self.parts() if not self.articles else []
+        annex_starts = {p["start"]: p for p in parts if p["annex"] is not None}
+
+        def annex_at(pos: int) -> str | None:
+            for p in parts:
+                if p["start"] <= pos < p["end"]:
+                    return p["annex"]
+            return None
+
         out: list[dict] = []
         pos = 0
         for i, line in enumerate(lines):
@@ -361,23 +372,26 @@ class Act:
                 a = art_by_start[start]
                 title = _ART_HEAD.sub("", a.heading).strip()
                 out.append({"kind": "articol", "label": a.number, "title": title or None})
-            elif _SECTION.match(line) and len(line) <= 60 and not _ANNEX_LIKE.match(line):
+                continue
+            if start in annex_starts:
+                p = annex_starts[start]
+                out.append({"kind": "anexa", "label": p["label"], "title": p["title"], "annex": p["annex"]})
+                continue
+            if _SECTION.match(line) and len(line) <= 60 and not _ANNEX_LIKE.match(line):
                 nxt = lines[i + 1] if i + 1 < len(lines) else ""
                 title = None
                 if nxt and not _ART_HEAD.match(nxt) and not _SECTION.match(nxt) and len(nxt) <= 200:
                     title = nxt
-                kind = fold(line.split()[0])
-                out.append({"kind": kind, "label": line, "title": title})
-        if not self.articles:
-            out = [e for e in out if e["kind"] != "anexa"]
-            for p in self.parts():
-                if p["annex"] is not None:
-                    out.append({"kind": "anexa", "label": p["label"], "title": p["title"], "annex": p["annex"]})
-                for ln in self.text[p["start"] : p["end"]].split("\n"):
-                    m = re.match(r"^(\d+(?:\^\d+)?)\.\s+(.*)", ln)
-                    if m:
-                        out.append({"kind": "punct", "label": m.group(1), "title": m.group(2)[:100],
-                                    "annex": p["annex"]})
+                entry = {"kind": fold(line.split()[0]), "label": line, "title": title}
+                if parts:
+                    entry["annex"] = annex_at(start)
+                out.append(entry)
+                continue
+            if parts:
+                m = re.match(r"^(\d+(?:\^\d+)?)\.\s+(.*)", line)
+                if m and any(p["start"] <= start < p["end"] for p in parts):
+                    out.append({"kind": "punct", "label": m.group(1), "title": m.group(2)[:100],
+                                "annex": annex_at(start)})
         return out
 
     # -- articole ---------------------------------------------------------

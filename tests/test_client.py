@@ -25,6 +25,7 @@ def cache(tmp_path):
 
 
 def make(site, cache=None, interval=0.0, **kw):
+    kw.setdefault("challenge_retry_delay", 0.0)
     return LegisClient(cache=cache, transport=site.transport(), min_interval=interval, backoff=0.0, **kw)
 
 
@@ -114,11 +115,17 @@ async def test_gives_up_after_retries(site):
     assert len(site.requests) == 3
 
 
-async def test_challenge_is_reported_without_retry(site):
+async def test_transient_challenge_retried_once(site):
     site.fail_next = ["challenge"]
+    assert "Articolul 5." in await make(site).act_html(155899)
+    assert len(site.requests) == 2
+
+
+async def test_persistent_challenge_reported_after_one_retry(site):
+    site.fail_next = ["challenge"] * 5
     with pytest.raises(LegisUnavailable, match="Cloudflare"):
         await make(site).act_html(155899)
-    assert len(site.requests) == 1
+    assert len(site.requests) == 2
 
 
 async def test_rate_limit(site):

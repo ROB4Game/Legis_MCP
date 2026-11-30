@@ -129,6 +129,7 @@ class LegisClient:
         timeout: float = 30.0,
         max_retries: int = 3,
         backoff: float = 1.0,
+        challenge_retry_delay: float = 5.0,
     ):
         self.cache = cache
         self.transport = transport
@@ -136,6 +137,7 @@ class LegisClient:
         self.timeout = timeout
         self.max_retries = max_retries
         self.backoff = backoff
+        self.challenge_retry_delay = challenge_retry_delay
 
     # -- HTTP --------------------------------------------------------------
 
@@ -149,7 +151,9 @@ class LegisClient:
 
     async def _get(self, c: httpx.AsyncClient, url: str, **kw) -> httpx.Response:
         last_err = ""
-        for attempt in range(self.max_retries + 1):
+        challenged = False
+        attempt = 0
+        while attempt <= self.max_retries:
             await self.limiter.wait()
             try:
                 r = await c.get(url, **kw)
@@ -158,6 +162,13 @@ class LegisClient:
                 log.warning("cerere eșuată %s (%s), încercarea %d", url, last_err, attempt + 1)
             else:
                 if is_cloudflare_challenge(r.status_code, dict(r.headers), r.text):
+                    # observat ocazional după o rafală de cereri și dispărut imediat după:
+                    # o singură reîncercare, după o pauză
+                    if not challenged:
+                        challenged = True
+                        log.warning("challenge Cloudflare pentru %s; reîncerc o dată", url)
+                        await asyncio.sleep(self.challenge_retry_delay)
+                        continue
                     raise LegisUnavailable(
                         "legis.md inaccesibil: Cloudflare a cerut verificare (challenge) pentru această conexiune"
                     )
@@ -168,12 +179,14 @@ class LegisClient:
                         ra = r.headers.get("retry-after", "")
                         wait = float(ra) if ra.isdigit() else self.backoff * 2**attempt
                         await asyncio.sleep(min(wait, 60))
+                    attempt += 1
                     continue
                 if r.status_code >= 400:
                     raise LegisUnavailable(f"legis.md inaccesibil: HTTP {r.status_code} pentru {url}")
                 return r
             if attempt < self.max_retries:
                 await asyncio.sleep(self.backoff * 2**attempt)
+            attempt += 1
         raise LegisUnavailable(f"legis.md inaccesibil: {last_err} ({url})")
 
     # -- operații ----------------------------------------------------------

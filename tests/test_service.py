@@ -411,11 +411,12 @@ async def test_stale_cache_served_when_site_down(tmp_path, monkeypatch):
 
     site = FakeSite()
     cache = DiskCache(tmp_path / "c.sqlite")
-    client = LegisClient(cache=cache, transport=site.transport(), min_interval=0, backoff=0, max_retries=0)
+    client = LegisClient(cache=cache, transport=site.transport(), min_interval=0, backoff=0, max_retries=0,
+                         challenge_retry_delay=0)
     await LegisService(client).get_article(155899, "5")
     real = _t.time()
     monkeypatch.setattr(cm.time, "time", lambda: real + 3 * 24 * 3600)  # cache expirat
-    site.fail_next = ["challenge"]
+    site.fail_next = ["challenge", "challenge"]
     r = await LegisService(client).get_article(155899, "5")
     assert r["text"].startswith("Articolul 5.")
     assert any("inaccesibil" in w and "cache" in w for w in r["warnings"])
@@ -450,3 +451,23 @@ async def test_outline_hotarare():
     r = await svc(FakeSite()).get_outline(154927)
     kinds = {e["kind"] for e in r["entries"]}
     assert {"anexa", "punct", "capitolul"} <= kinds
+
+
+async def test_outline_hotarare_in_text_order():
+    r = await svc(FakeSite()).get_outline(154927)
+    e = r["entries"]
+    # corpul hotărârii (punctele 1, 2...) vine primul, apoi anexa 1 și capitolele ei
+    assert e[0] == {"kind": "punct", "label": "1", "title": "Se aprobă:", "annex": None}
+    first_annex = next(i for i, x in enumerate(e) if x["kind"] == "anexa")
+    assert all(x["annex"] is None for x in e[:first_annex])
+    assert e[first_annex]["annex"] == "1"
+    assert e[first_annex + 1]["kind"] in ("capitolul", "punct") and e[first_annex + 1]["annex"] == "1"
+    caps = [x for x in e if x["kind"] == "capitolul"]
+    assert caps[0]["annex"] == "1" and caps[-1]["annex"] in ("3", "4")
+    # fiecare intrare apare după anexa căreia îi aparține
+    seen = [None]
+    for x in e:
+        if x["kind"] == "anexa":
+            seen.append(x["annex"])
+        else:
+            assert x["annex"] == seen[-1]
