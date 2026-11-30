@@ -1,8 +1,7 @@
 # NOTES: investigarea legis.md (pasul 0)
 
-Stare: rundele 1 și 2 făcute (`probe_report.txt`, `probe2_report.txt`); runda 3
-(`scripts/probe3.py`) în curs: persistența filtrelor în sesiune, articole cu
-exponent, filtrul de emitent, `lang=ru`.
+Stare: **finalizat**. Trei runde: `scripts/probe.py`, `probe2.py`, `probe3.py`;
+rapoarte în `tests/fixtures/probe_report.txt`, `probe2_report.txt`, `probe3_report.txt`.
 
 Toate fixture-urile din `tests/fixtures/` au fost descărcate de pe conexiunea
 utilizatorului (IP rezidențial), cu httpx.
@@ -40,10 +39,23 @@ Parametrii formularului `getResults` (din `home.html`): `search_string`,
 **Nu există interval de date.** `date_from`/`date_to` se pot aplica doar local,
 pe data din rezultate. Dacă sunt egale, se poate trimite `datepicker1`.
 
-Filtre verificate (runda 2): `nr_doc=195&tip[]=39351` → 17 rezultate, inclusiv 155899;
-`datepicker1=25.07.2024&tip[]=39351` → 1 (155899). Rezultatele D3–D5 (status=4,
-căutare în text, diacritice) au întors toate exact 155899, deci probabil `datepicker1`
-din D2 a rămas în sesiune. Se verifică în runda 3.
+**Filtrele persistă în sesiune** (runda 3): după o căutare cu `datepicker1`, o căutare
+nouă fără `datepicker1` în aceeași sesiune păstrează data (1b: 1 rezultat). Trimițând
+toate câmpurile, inclusiv cele goale, filtrele se resetează (1c: 8). Concluzie: **fiecare
+operație folosește un client nou** (cookie jar nou) și trimite toate câmpurile.
+
+Filtre verificate:
+- `nr_doc=195&tip[]=39351` → 17 rezultate, inclusiv 155899
+- `datepicker1=25.07.2024&tip[]=39351` → 11 (sesiune curată)
+- `emitent[]=39344` (PARLAMENTUL) → 8; `emitent[]=39303` (GUVERNUL) → 0. Funcționează.
+- `search_type=2` („operator”, lege) → 631. Funcționează.
+- `nr_doc=218&tip[]=39350` → 1 (Codul contravențional, doc_id 157379)
+- **`document_status` nu are efect**: 0, 2 și 4 întorc aceleași 8 rezultate (2a–2c).
+  Serverul MCP îl trimite totuși, dar filtrează și local după statutul din rând
+  (`Modificat` / `Abrogat` / lipsă). Valoarea 3 (modifică/abrogă alt act) nu se poate
+  filtra local; se returnează un avertisment.
+- `lang=ru` cu un termen rusesc („защите персональных данных”) întoarce aceleași 8
+  rezultate ca în română. Nu e clar dacă căutarea în rusă funcționează diferit.
 
 Formatul unui rând:
 
@@ -84,7 +96,15 @@ e într-un `<div><font>`. Titlul conține entități HTML și rânduri noi.
   - Exponenții sunt `<sup>1</sup>` (de ex. `art. 74<sup>1</sup>`) și se redau ca `74^1`.
 - `showdetails/<id inexistent>` → redirect la `/index.php`, 200, pagina principală.
   Detectare: redirect / lipsa `#contentdoc`.
-- `showdetails/155899?lang=ru` → același text român (`lang` ignorat aici).
+- **Limba se setează în sesiune** prin `getResults?doc_id=<id>&lang=ru`; apoi
+  `showdetails/<id>` întoarce textul rusesc (155899: 539 KB, `Статья` ×90, `Articolul` ×0).
+  `showdetails/<id>?lang=ru` singur e ignorat. O sesiune nouă are implicit `ro`.
+  Fixture: `showdetails_155899_ru.html`. Fișa are aceleași 10 rânduri, în aceeași
+  ordine, cu etichete rusești (`Карточка документа`, `ЗП160 от 30.07.26 ...`).
+  Articolele încep cu `Статья N.`.
+- Articole cu exponent (Codul contravențional, 157379, 2,4 MB): 255 de antete de
+  forma `Articolul 16<sup>1</sup>.` + `&nbsp;Răspunderea contravențională`.
+  Textul `^1` nu apare literal; se obține din `<sup>`.
 
 ## 4. Listele (JSON, `Content-Type: text/html`)
 
