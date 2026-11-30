@@ -1,0 +1,64 @@
+<table class="table d1">
+	<thead><tr>
+		<th class="col-md-2">Nr. doc. / Data publicarii</th>
+		<th>Titlu</th>
+	</tr></thead>
+	<tbody>
+			<tr>
+	<td>(LP160/2026)<br/>30-07-2026</td>
+<td><a href="https://www.legis.md//cautare/getResults?doc_id=155902&lang=ro" target="_blank" >privind protecția datelor cu caracter personal
+prelucrate &icirc;n scopul prevenirii&nbsp;și combaterii
+infracțiunilor</a>
+</td>
+</tr>
+<tr>
+	<td>(LP195/2024)<br/>25-07-2024<div><font color="#00FF7F">Modificat</font></div></td>
+<td><a href="https://www.legis.md//cautare/getResults?doc_id=155899&lang=ro" target="_blank" >privind protecția datelor cu caracter personal</a>
+</td>
+</tr>
+<tr>
+	<td>(LP124/2020)<br/>09-07-2020</td>
+<td><a href="https://www.legis.md//cautare/getResults?doc_id=122295&lang=ro" target="_blank" >pentru modificarea articolului 27
+din Legea nr. 133/2011 privind protecția
+datelor cu caracter personal</a>
+</td>
+</tr>
+<tr>
+	<td>(LP229/2013)<br/>10-10-2013</td>
+<td><a href="https://www.legis.md//cautare/getResults?doc_id=48716&lang=ro" target="_blank" >pentru aprobarea Strategiei naţionale &icirc;n domeniul protecţiei datelor cu caracter
+personal pentru anii 2013&ndash;2018 şi a Planului de acţiuni privind implementarea acesteia
+</a>
+</td>
+</tr>
+<tr>
+	<td>(LP289/2012)<br/>21-12-2012</td>
+<td><a href="https://www.legis.md//cautare/getResults?doc_id=2482&lang=ro" target="_blank" >pentru modificarea şi completarea Legii nr. 182-XVI din 10 iulie
+2008 cu privire la aprobarea Regulamentului Centrului Naţional
+pentru Protecţia Datelor cu Caracter Personal, structurii,
+personalului-limită şi a modului de finanţare a Centrului
+Naţional pentru Protecţia Datelor cu Caracter Personal
+</a>
+</td>
+</tr>
+<tr>
+	<td>(LP133/2011)<br/>08-07-2011<div><font color="#00FF7F">Modificat</font></div></td>
+<td><a href="https://www.legis.md//cautare/getResults?doc_id=148996&lang=ro" target="_blank" >privind protecţia datelor cu caracter personal</a>
+</td>
+</tr>
+<tr>
+	<td>(LP182/2008)<br/>10-07-2008<div><font color="red">Abrogat</font></div></td>
+<td><a href="https://www.legis.md//cautare/getResults?doc_id=144822&lang=ro" target="_blank" >cu privire la aprobarea Regulamentului
+Centrului Naţional&nbsp;pentru Protecţia Datelor
+cu Caracter Personal structurii, personalului-limită&nbsp;
+şi a modului de finanţare a Centrului Naţional pentru
+Protecţia Datelor&nbsp;cu Caracter Personal</a>
+</td>
+</tr>
+<tr>
+	<td>(LP17/2007)<br/>15-02-2007<div><font color="red">Abrogat</font></div></td>
+<td><a href="https://www.legis.md//cautare/getResults?doc_id=26030&lang=ro" target="_blank" >cu privire la protecţia datelor cu caracter
+personal</a>
+</td>
+</tr>
+</table> 
+	

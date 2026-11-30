@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+  <meta charset="utf-8">
+  <title>Registrul de Stat</title>
+  <meta http-equiv="X-UA-Compatible" content="IE=edge">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="">
+  <meta name="author" content="">
+    <link rel="icon" href="https://www.legis.md/assets/img/favicon-32.png">
+  <link href="https://www.legis.md/assets/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://www.legis.md/assets/css/bootstrap-theme.min.css" rel="stylesheet">
+  <link href='https://fonts.googleapis.com/css?family=PT+Serif|Open+Sans&amp;subset=latin-ext,latin,cyrillic' rel='stylesheet' type='text/css' crossorigin="anonymous">
+  <link href="https://www.legis.md/assets/css/styles.css?v=1.2" rel="stylesheet">
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap-datepicker/1.3.0/css/datepicker.css" rel="stylesheet" type="text/css" crossorigin="anonymous"/>
+
+  <!-- HTML5 shim and Respond.js for IE8 support of HTML5 elements and media queries -->
+<!--[if lt IE 9]>
+<script src="https://oss.maxcdn.com/html5shiv/3.7.2/html5shiv.min.js"></script>
+<script src="https://oss.maxcdn.com/respond/1.4.2/respond.min.js"></script>
+
+<![endif]-->
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/1.11.3/jquery.min.js"></script>
+<script src="https://www.legis.md/assets/js/bootstrap.min.js"></script>
+<script type="text/javascript" src="https://www.legis.md/application/views/js/vendor/jquery.customSelect.latest.min.js"></script>
+<script src="https://www.legis.md/application/views/js/main.js?v=1.1"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jqueryui/1.11.4/jquery-ui.js"></script>
+<script src="https://www.legis.md/cautare/justicejs?v=1.4"></script>
+<!--<script src="https://www.legis.md/application/views/js/jquery.ambiance.js"></script>-->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jquery.nicescroll/3.6.0/jquery.nicescroll.min.js"></script>
+<!--<script src="https://cdnjs.cloudflare.com/ajax/libs/bootstrap-datepicker/1.3.0/js/bootstrap-datepicker.js"></script>-->
+
+<script src="https://www.legis.md/application/views/js/print.js?v=1.1"></script>
+<link rel="stylesheet" href="https://www.legis.md/application/views/css/jquery.css?v=1.1"/>
+<link type="text/css" rel="stylesheet" href="https://www.legis.md/application/views/js/tooltip/jquery.qtip.css"/>
+<script type="text/javascript" src="https://www.legis.md/application/views/js/tooltip/jquery.qtip.js"></script>
+<!--<script type="text/javascript" src="https://www.legis.md/assets/autocomplete/js/autocomplete.jquery.js"></script>-->
+<script>
+  var base_url="https://www.legis.md/"; 
+</script>
+
+<script type="text/javascript" src="https://www.legis.md/application/views/js/select2/select2.js"></script>
+<link type="text/css" rel="stylesheet" href="https://www.legis.md/application/views/js/select2/select2.css"/>
+<link href="https://www.legis.md/assets/css/jquery.multiselect.css" rel="stylesheet" />
+<script src="https://www.legis.md/assets/js/jquery.multiselect.js"></script>
+
+</head>	
+
+<body>
+
+<script>
+  (function(i,s,o,g,r,a,m){i['GoogleAnalyticsObject']=r;i[r]=i[r]||function(){
+  (i[r].q=i[r].q||[]).push(arguments)},i[r].l=1*new Date();a=s.createElement(o),
+  m=s.getElementsByTagName(o)[0];a.async=1;a.src=g;m.parentNode.insertBefore(a,m)
+  })(window,document,'script','//www.google-analytics.com/analytics.js','ga');
+
+  ga('create', 'UA-68611661-1', 'auto');
+  ga('send', 'pageview');
+
+</script>
+
+  <div class="container">
+		<div id="response2"><div class="loadx text-center">Conținutul se încarcă...</div></div>
+  <div class="row">
+      <div class="col-xs-6 col-xs-offset-1 langs">
+<!--        Pentru versiunea rusă a actelor click <a href="http://lex.justice.md/">aici</a>-->
+      </div>
+	  <!--<div class="col-xs-4 text-right langs"><a href="https://www.legis.md/languages/index/ro">Română</a> / <a href="https://www.legis.md/languages/index/ru">Русский</a></div>-->
+          <div class="col-xs-4 text-right langs">
+          <select class="filteryear" id="select_lang">
+           <option value="ro">Română</option>
+           <option value="ru">Русский</option>
+          </select>
+          </div>
+   
+    </div>
+<!--	<div class="row">
+		<div class="col-xs-6 col-xs-offset-1 langs">&nbsp;</div>
+				<div class="col-xs-4 text-right login">
+			<a href="https://www.legis.md/users/login"><img src="https://www.legis.md/assets/img/login.png" title="Autentificare" /></a> 
+			<a href="https://www.legis.md/users/registration"><img src="https://www.legis.md/assets/img/register.png" title="Înregistrare" /></a> 
+		</div>
+			 </div>-->
+<div class="row">
+    <div class="col-md-12 col-md-offset-3 text-center">
+    <br />
+    <br />
+    <br />
+    </div>
+</div>
+<div class="row">
+    <div class="col-md-2 text-center">
+    </div>
+    <div class="col-md-2 text-center">
+        <img src="https://www.legis.md/assets/img/logo-stema3.png" alt="logo" width="100px" height="auto"/>
+        <h4><font color="white">Ministerul Justiţiei</font></h4>
+    </div>
+    <div class="col-md-4 text-center">
+        <br /><br />
+        <a href="#" id="logo-link">
+            <h4><font color="white">Registrul de stat</font></h4>
+            <img width="120px" src="https://www.legis.md/assets/img/logo-book.png" alt="logo-book"/>
+            <h4><font color="white">al actelor juridice</font></h4>
+        </a>
+    </div>
+    <div class="col-md-2 text-center">
+        <img src="https://www.legis.md/assets/img/logo-stema.png" alt="logo" width="90px" height="auto"/>
+        <h4><font color="white">Republica Moldova</font></h4>
+    </div>
+    <div class="col-md-4 text-center">
+    </div>
+</div>
+<div class="row">
+    <div class="col-md-12 col-md-offset-3 text-center">
+    <br />
+    <br />
+    <br />
+    </div>
+</div>
+<form class="clearfix" action="https://www.legis.md/cautare/getResults" method="get" id="formsearch">
+        <input type="hidden" id="saved_search_type" value="1"/>
+        <input type="hidden" id="saved_document_status" value=""/>
+        <input type="hidden" id="saved_publication_status" value=""/>
+        <input type="hidden" id="saved_tip" value=""/>
+        <input type="hidden" id="saved_emitent" value=""/>
+        <input type="hidden" id="saved_search_method" value="1"/>
+        <div style="display:none;">
+             statut :</label><select class="select"  id="document_status" name="document_status"></select>
+        </div>
+        <div class="row mainsearchform-simple" id="mainsearchform">
+            <div class="col-md-12 col-md-offset-0 text-center " id="mainserachform-in">
+                <div id="block-advanced">
+                    <div class="form-group row">
+			<div class="col-md-2">
+			</div>
+			<!--Tip act-->
+                        <div class="col-md-2 text-left">
+                            <label for="tip" class="control-label" style="width: 100%;">TIPUL: ACT/DOCUMENT:</label>
+<!--				<input id="tip" type=text name="tip" class="form-control" list="tip_list" placeholder="TOATE" autocomplete="off">
+				<datalist id="tip_list">
+				</datalist>-->
+
+<select id="tip" name="tip[]" multiple="multiple" class="1col active tip form-control"></select>
+
+                        </div>
+                        <div class="col-md-2 text-left">
+                            <label for="emitent" class="control-label" style="width: 100%;">DENUMIREA INSTITUȚIEI:</label>
+                            <select id="emitent" name="emitent[]" multiple="multiple" class="1col active emitent form-control"></select>
+                       </div>
+                        <div class="col-md-2 text-left">
+                            <label for="nr_doc" class="control-label">NR. DOCUMENTULUI:</label>
+                                <input value="" type="text" id="nr_doc" name="nr_doc" class="form-control" placeholder="458796532.25/3"/>
+                        </div>
+                        <div class="col-md-2 text-left" style="pozition: relative; z-index: 1000;">
+                            <label for="datepicker1" class="control-label">DATA ADOPTĂRII:</label>
+                                <input value="" type="text" id="datepicker1" name="datepicker1" class="form-control" placeholder="30.11.2026" autocomplete="off"/>
+                        </div>
+                    </div>
+                    <div class="form-group row">
+			<div class="col-md-2">
+			</div>
+                        <div class="col-md-2 text-left">
+                            <label for="publication_status" class="control-label">PUBLICAT ÎN:</label>
+                                <select id="publication_status" name="publication_status" class="form-control"></select>
+                        </div>
+                        <div class="col-md-2 text-left">
+                            <label for="nr" class="control-label">Nr.:</label>
+                            <input type="text" id="nr" name="nr" class="form-control" value="" placeholder="123-124"/>
+                        </div>
+
+                        <div class="col-md-2 text-left" style="pozition: relative; z-index: 1000;">
+                            <label for="publish_date" class="control-label">DATA PUBLICĂRII:</label>
+                                <input value="" type="text" id="publish_date" name="publish_date" class="form-control" placeholder="30.11.2026" autocomplete="off"/>
+                        </div>
+                    </div>
+                    <div class="form-group row">
+			<div class="col-md-2">
+			</div>
+                        <div class="col-md-2 text-right">
+                            <label for="search_type" class="control-label text-right" style="width: 100%;">CĂUTARE ÎN:</label>
+                            <select id="search_type" name="search_type" class="form-control">
+                                <option>Cauta in</option>
+                            </select>
+			</div>
+                        <div class="col-md-2 text-right">
+                            <div class="has-main">
+                                <label for="clear-sel" class="control-label text-right" style="width: 100%;">&nbsp;</label>
+                        </div>
+                        <div class="col-md-2 text-right has-main">
+                            <span class="input-group-btn">
+                                <button class="btn btn-default tooltip" type="button" id="clear-sel">
+                                       RESETAŢI                                       <span class="tooltiptext">Resetați<br />parametrii<br />căutării</span>
+				</button>
+                            </span>
+			</div>
+                </div>
+            </div>
+            <div class="form-group row">
+		<div class="col-md-2">
+		</div>
+		<div class="col-md-8">
+                    <div class="input-group has-main">
+                        <input type="text" class="form-control"  value="" id="search_val" name="search_string" placeholder=""/>
+                            <span class="input-group-btn">
+                            	<button class="btn btn-default tooltip" type="button" onclick="javscript:$('#formsearch').submit();" id="sub">
+					<span class="glyphicon glyphicon-search" aria-hidden="true"></span>
+					<span class="tooltiptext">Caută</span>
+				</button>
+                            </span>
+                    </div>
+                </div>
+            </div>
+            <script>
+                $('#search_val').keypress(function(e) {
+                    if(e.which == 13) {
+                        jQuery(this).blur();
+                        jQuery('#sub').focus().click();
+                    }
+                });
+                $('#tip').keypress(function(e) {
+                    if(e.which == 13) {
+                        jQuery(this).blur();
+                        jQuery('#sub').focus().click();
+                    }
+                });
+                $('#emitent').keypress(function(e) {
+                    if(e.which == 13) {
+                        jQuery(this).blur();
+                        jQuery('#sub').focus().click();
+                    }
+                });
+                $('#nr_doc').keypress(function(e) {
+                    if(e.which == 13) {
+                        jQuery(this).blur();
+                        jQuery('#sub').focus().click();
+                    }
+                });
+                $('#datepicker1').keypress(function(e) {
+                    if(e.which == 13) {
+                        jQuery(this).blur();
+                        jQuery('#sub').focus().click();
+                    }
+                });
+                $('#publish_date').keypress(function(e) {
+                    if(e.which == 13) {
+                        jQuery(this).blur();
+                        jQuery('#sub').focus().click();
+                    }
+                });
+                $('#nr').keypress(function(e) {
+                    if(e.which == 13) {
+                        jQuery(this).blur();
+                        jQuery('#sub').focus().click();
+                    }
+                });
+
+            </script>
+        </div>
+    </div>
+  </div>
+</form>
+</div><div id="popup_ajdc_overlay"></div><footer class="footer">  <div class="container">    <h4 class="text-center">&copy; Ministerul Justiției, 2026 - Sugestiile și propunerile pot fi expediate la <a style="color: #003971;" href="mailto:dblex@justice.gov.md?subject=Messaj%20legis.md">dblex@justice.gov.md</a></h4>  </div></footer><script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a62cccc26e3072c5',t:'MTc5NjA3MjYxNw=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a62cccc26e3072c5',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body></html>
