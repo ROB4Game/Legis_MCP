@@ -4,17 +4,51 @@ Server MCP local (stdio) care interoghează direct [legis.md](https://www.legis.
 Registrul de stat al actelor juridice al Republicii Moldova, fără browser.
 Se folosește din Claude Desktop sau Claude Code.
 
-## Cerințe
+## Instalare de la zero
 
-- Python 3.11+
-- [uv](https://docs.astral.sh/uv/)
-  - Windows (PowerShell): `powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"`
-  - macOS / Linux: `curl -LsSf https://astral.sh/uv/install.sh | sh`
-- O conexiune pe care legis.md nu o blochează. De pe IP-uri de datacenter (servere cloud),
-  Cloudflare răspunde cu un challenge și serverul întoarce „legis.md inaccesibil”.
-  De pe o conexiune obișnuită (acasă, birou) funcționează. Detalii în `NOTES.md`.
+Repository-ul este privat: pentru varianta B aveți nevoie de acces pe GitHub (colaborator)
+sau de o arhivă cu codul; pentru varianta A, de fișierul `.mcpb`.
 
-## Instalare
+### 1. Ce trebuie instalat înainte
+
+- **Claude Desktop** sau **Claude Code**.
+- **[uv](https://docs.astral.sh/uv/)**, care instalează Python-ul potrivit și dependențele.
+
+  Windows (PowerShell):
+
+  ```
+  powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"
+  ```
+
+  macOS / Linux (Terminal):
+
+  ```
+  curl -LsSf https://astral.sh/uv/install.sh | sh
+  ```
+
+  Închideți terminalul, deschideți altul și verificați cu `uv --version`.
+- **O conexiune obișnuită** (acasă, birou). De pe servere cloud (IP-uri de datacenter),
+  Cloudflare blochează legis.md și serverul răspunde „legis.md inaccesibil”. Detalii în `NOTES.md`.
+
+### 2. Varianta A: pachetul `.mcpb` (doar Claude Desktop)
+
+1. Obțineți `legis-md.mcpb`: artefactul `legis-md-mcpb` din GitHub Actions, sau construiți-l din cod:
+
+   ```
+   npm install -g @anthropic-ai/mcpb
+   mcpb pack . dist/legis-md.mcpb
+   ```
+
+2. Deschideți fișierul cu dublu clic, sau din Claude Desktop: Settings → Extensions → instalare din fișier.
+3. La prima pornire, `uv` descarcă dependențele (poate dura un minut).
+
+Pachetul conține doar codul (aproximativ 95 KB) și nu e semnat. Formatul (manifest v0.4, server
+de tip `uv`) e validat cu `mcpb validate`, iar pachetul dezarhivat pornește cu comanda din manifest.
+Instalarea efectivă în Claude Desktop nu a fost testată; dacă nu merge, folosiți varianta B.
+
+### 3. Varianta B: din cod (Claude Desktop sau Claude Code)
+
+Descărcați și pregătiți proiectul:
 
 ```
 git clone https://github.com/ROB4Game/Legis_MCP.git
@@ -22,38 +56,12 @@ cd Legis_MCP
 uv sync
 ```
 
-Alternativ, fără clonare manuală (necesită acces la repository):
+Fără git: pe GitHub, Code → Download ZIP, dezarhivați, apoi rulați `uv sync` în folder.
+Rețineți calea completă a folderului (de ex. `E:\legis_mcp` sau `/Users/nume/Legis_MCP`);
+mai jos ea apare ca `<cale>`.
 
-```
-uvx --from git+https://github.com/ROB4Game/Legis_MCP legis-md-mcp
-```
-
-## Configurare
-
-`<cale>` este calea absolută către folderul proiectului (de ex. `E:\\legis_mcp` sau
-`/Users/eu/Legis_MCP`).
-
-### Claude Desktop: pachet `.mcpb` (instalare dintr-un clic)
-
-1. Construiți pachetul (sau descărcați artefactul `legis-md-mcpb` din GitHub Actions):
-
-   ```
-   npm install -g @anthropic-ai/mcpb
-   mcpb pack . dist/legis-md.mcpb
-   ```
-
-2. Deschideți `dist/legis-md.mcpb` cu dublu clic, sau din Claude Desktop:
-   Settings → Extensions → instalare din fișier.
-
-Pachetul conține doar codul (aproximativ 93 KB). Dependențele le instalează `uv` la prima
-pornire, deci `uv` trebuie să fie instalat (vezi Cerințe). Pachetul nu e semnat.
-Formatul (manifest v0.4, server de tip `uv`) a fost validat cu `mcpb validate`, iar pachetul
-dezarhivat a fost pornit cu comanda din manifest. Instalarea efectivă în Claude Desktop
-nu am testat-o.
-
-### Claude Desktop: configurare manuală
-
-În `claude_desktop_config.json` (Settings → Developer → Edit Config):
+**Claude Desktop**: Settings → Developer → Edit Config deschide `claude_desktop_config.json`.
+Adăugați:
 
 ```json
 {
@@ -66,31 +74,63 @@ nu am testat-o.
 }
 ```
 
-Pe Windows, în JSON, backslash-urile se dublează: `"E:\\legis_mcp"`. Dacă Claude Desktop
-nu găsește `uv`, folosiți calea completă (de ex. `C:\\Users\\<user>\\.local\\bin\\uv.exe`).
-Reporniți Claude Desktop după modificare.
+- Pe Windows, în JSON, backslash-ul se scrie dublu: `"E:\\legis_mcp"`.
+- Dacă fișierul are deja alte servere, adăugați doar blocul `"legis-md": {...}` în `mcpServers`.
+- Închideți complet Claude Desktop și redeschideți-l.
 
-### Claude Code
+**Claude Code**: o singură comandă în terminal:
 
 ```
 claude mcp add legis-md -- uv --directory <cale> run legis-md-mcp
 ```
 
-Toate tool-urile sunt marcate read-only (`readOnlyHint`), deci clienții care respectă
-adnotarea nu cer confirmare la fiecare apel.
+Alternativă netestată, fără clonare manuală (necesită acces la repository):
+`uvx --from git+https://github.com/ROB4Game/Legis_MCP legis-md-mcp`.
 
-## Cum se folosește (din conversație)
+### 4. Verificare
 
-Exemple de cereri către Claude:
+- În Claude Desktop, `legis-md` apare printre conectori, cu 10 tool-uri. În Claude Code,
+  comanda `/mcp` îl arată conectat.
+- Test: întrebați „Ce prevede art. 5 din Legea nr. 195/2024?”. Răspunsul trebuie să înceapă cu
+  „Articolul 5. Principiile prelucrării” și să conțină linkul spre legis.md.
 
-- „Ce prevede art. 5 alin. (1) lit. b) din Legea nr. 195/2024?”
-- „Arată-mi cuprinsul Codului contravențional.”
-- „Ce acte au modificat Legea 195/2024 și când au intrat în vigoare?”
-- „Caută hotărârile Guvernului din 2025 despre impozite, cele mai recente primele.”
+Toate tool-urile sunt marcate read-only (`readOnlyHint`), deci clienții care respectă adnotarea
+nu cer confirmare la fiecare apel.
 
-Serverul oferă și trei prompturi (în Claude Desktop: butonul „+” → legis-md):
-`analizeaza_articol`, `cerceteaza_subiect`, `istoric_modificari`. Actele se pot atașa
-ca resurse: `legis://act/155899`, `legis://act/155899/article/5`.
+### 5. Utilizare
+
+Scrieți normal, în română; Claude alege tool-urile potrivite.
+
+| Ce vreți | Exemplu de întrebare |
+|---|---|
+| Un articol sau o subdiviziune | „Citează art. 5 alin. (1) lit. b) din Legea 195/2024.” |
+| Un punct dintr-o hotărâre | „Ce spune pct. 3 din anexa nr. 1 la HG 693/2018?” |
+| Cuprinsul unui act | „Arată-mi structura Codului contravențional.” |
+| Căutare | „Caută hotărârile Guvernului din 2025 despre impozite, cele mai noi primele.” |
+| Modificări | „Ce acte au modificat Legea 195/2024 și când au intrat în vigoare?” |
+| Versiuni | „Ce prevedea art. 5 în versiunea din 2024?” |
+| Unde apare un termen | „În ce articole din Legea 195/2024 apare «consimțământ»?” |
+
+În Claude Desktop există și trei prompturi gata făcute (butonul „+” → legis-md):
+`analizeaza_articol`, `cerceteaza_subiect`, `istoric_modificari`. Actele se pot atașa ca
+resurse: `legis://act/155899`, `legis://act/155899/article/5`.
+
+Fiecare răspuns conține:
+
+- textul exact de pe legis.md (nu reformulat din memorie);
+- citarea formatată (de ex. „art. 5 alin. (1) lit. b) din Legea nr. 195/2024”);
+- linkul sursă;
+- avertismente, dacă actul e abrogat, dacă e o versiune veche sau dacă textul vine din cache
+  pentru că legis.md e inaccesibil.
+
+### 6. Probleme frecvente
+
+- **„uv nu este recunoscut”**: redeschideți terminalul. În config-ul Claude Desktop, folosiți
+  calea completă la `uv` (de ex. `C:\\Users\\<nume>\\.local\\bin\\uv.exe`).
+- **„legis.md inaccesibil: Cloudflare...”**: conexiunea e blocată (VPN, server cloud);
+  încercați de pe altă rețea.
+- **Serverul nu apare în Claude Desktop**: verificați JSON-ul (virgule, backslash dublu) și
+  reporniți complet aplicația.
 
 ## Tool-uri
 
