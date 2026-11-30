@@ -98,9 +98,9 @@ async def main() -> int:
     (FIX / "showdetails_hg717.html").write_bytes(r.content)
     t = r.text
     plain = re.sub(r"<[^>]+>", "", t)
+    n_points = len(re.findall(r"(?m)^\s*\d+\.\s", plain))
     log(f"--- 3. showdetails/151576 (HG717/2025): {r.status_code}, {len(r.content)} B, "
-        f"'Articolul' {t.count('Articolul')}, linii '1.' la început: "
-        f"{len(re.findall(r'(?m)^\\s*\\d+\\.\\s', plain))}")
+        f"'Articolul' {t.count('Articolul')}, linii '1.' la început: {n_points}")
     log(f"  fișa: {fisa_summary(t)}")
 
     (FIX / "probe4_report.txt").write_text("\n".join(report), encoding="utf-8")

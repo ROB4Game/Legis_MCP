@@ -133,7 +133,7 @@ async def test_get_act_metadata():
               "amendments", "url", "pdf_url"):
         assert k in m
     assert m["status"] == "MODIFICAT"
-    assert any(a.startswith("LP160") for a in m["amendments"])
+    assert any(a["code"] == "LP160" and a["doc_id"] == 155902 for a in m["amendments"])
     assert m["amendments_total"] == 1 and "amendments_note" not in m
     assert m["source_url"] == m["url"]
 

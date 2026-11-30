@@ -31,7 +31,7 @@ async def test_get_article_5(service):
 async def test_get_act_metadata_status_and_lp160(service):
     m = await service.get_act_metadata(155899)
     assert m["status"] == "MODIFICAT"
-    assert any(a.startswith("LP160") for a in m["amendments"])
+    assert any(a["code"] == "LP160" for a in m["amendments"])
 
 
 async def test_issuer_filter_and_ru_text(service):

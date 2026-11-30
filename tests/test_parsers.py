@@ -188,7 +188,12 @@ def test_metadata_lp195():
     assert m["title"] == "privind protecția datelor cu caracter personal"
     assert m["publication"] == "Publicat : 23.08.2024 în MONITORUL OFICIAL Nr. 367-369 art. 574"
     assert m["status"] == "MODIFICAT"
-    assert m["amendments"] == ["LP160 din 30.07.26, MO382-385/20.08.26 art.404; în vigoare 23.08.26"]
+    assert m["amendments"] == [{
+        "text": "LP160 din 30.07.26, MO382-385/20.08.26 art.404; în vigoare 23.08.26",
+        "code": "LP160", "prefix": "LP", "number": "160",
+        "date": "2026-07-30", "in_force": "2026-08-23",
+        "doc_id": 155902,  # linkul din antetul roșu al textului
+    }]
     assert m["repeal_date"] is None
     assert m["in_force_date"] == "2024-08-23"
     assert m["url"] == "https://www.legis.md/cautare/getResults?doc_id=155899&lang=ro"
@@ -212,7 +217,8 @@ def test_metadata_ru():
     assert m["date"] == "2024-07-25"
     assert m["title"] == "о защите персональных данных"
     assert m["status"] == "MODIFICAT"
-    assert m["amendments"][0].startswith("ЗП160 от 30.07.26")
+    assert m["amendments"][0]["text"].startswith("ЗП160 от 30.07.26")
+    assert m["amendments"][0]["date"] == "2026-07-30"
     assert m["url"].endswith("lang=ru")
 
 
@@ -328,3 +334,157 @@ def test_search_in_act_no_hits():
 def test_search_hit_before_first_article_has_no_article():
     total, hits = lp195().search("Republica Moldova", max_hits=1)
     assert total >= 1 and hits[0]["article"] is None
+
+
+# --- titlu pe mai multe <strong>, verificare format -------------------------------
+
+
+def test_title_spanning_several_strong_tags():
+    a = act("showdetails_hg717.html", 151576)
+    assert a.title.startswith("cu privire la aprobarea proiectului de lege pentru denunțarea Acordului")
+    assert a.title.endswith("încheiat la Moscova la 25 noiembrie 1998")
+    assert a.issuer == "GUVERNUL" and a.type == "HOTĂRÂRE" and a.articles == []
+
+
+def test_unknown_format_raises():
+    from legis_md_mcp.parsers import ActFormatError
+
+    with pytest.raises(ActFormatError, match="formatul paginii"):
+        parse_act('<div id="contentdoc"></div>', 1)
+
+
+# --- modificări -------------------------------------------------------------------
+
+from legis_md_mcp.parsers import (  # noqa: E402
+    act_name,
+    citation,
+    extract_part,
+    parse_amendment,
+    parse_citation_ref,
+)
+
+
+@pytest.mark.parametrize(
+    "raw,code,date,in_force",
+    [
+        ("LP160 din 30.07.26, MO382-385/20.08.26 art.404; în vigoare 23.08.26", "LP160", "2026-07-30", "2026-08-23"),
+        ("LP141-XVI din 26.07.08, MO140-142/01.08.08 art.572; în vigoare 01.08.08", "LP141-XVI", "2008-07-26", "2008-08-01"),
+        ("CUC434 din 28.12.23, MO41-44/30.01.24 art.61; în vigoare 30.01.25", "CUC434", "2023-12-28", "2025-01-30"),
+        ("LP230 din 10,12,15, МО2-12/15.01.16 art.19", "LP230", "2015-12-10", None),
+        ("LP16-XVI din 03.02.09, МО47-48/03.03.09 art.132", "LP16-XVI", "2009-02-03", None),
+        ("ЗП160 от 30.07.26, MO382-385/20.08.26 ст.404; в силу с 23.08.26", "ЗП160", "2026-07-30", "2026-08-23"),
+    ],
+)
+def test_parse_amendment(raw, code, date, in_force):
+    a = parse_amendment(raw)
+    assert (a["code"], a["date"], a["in_force"]) == (code, date, in_force)
+
+
+def test_all_cod218_amendments_parse():
+    details = cod218().amendment_details()
+    assert len(details) == 297
+    assert all(d["code"] and d["date"] for d in details)
+    assert details[0]["doc_id"] == 157364  # LP255, linkul din antet
+
+
+def test_repealing_act_linked():
+    d = lp17().amendment_details()
+    assert d[0]["code"] == "LP133" and d[0]["doc_id"] == 10607
+
+
+# --- versiuni ------------------------------------------------------------------------
+
+
+def test_versions_lp195():
+    a = lp195()
+    assert a.versions == [
+        {"year": 2026, "doc_id": 155899, "active": True},
+        {"year": 2024, "doc_id": 144681, "active": False},
+    ]
+
+
+def test_old_version_flags_current():
+    old = act("showdetails_144681.html", 144681)
+    assert old.amendments == []
+    info = old.version_info()
+    assert info["version_year"] == 2024
+    assert info["is_current_version"] is False
+    assert info["current_version"]["doc_id"] == 155899
+
+
+def test_future_versions_cod218():
+    info = cod218().version_info()
+    assert info["is_current_version"] is True and info["version_year"] == 2026
+    assert [v["year"] for v in info["future_versions"]] == [2027, 2028, 2030]
+    fut = act("showdetails_154803.html", 154803)
+    assert fut.version_info()["is_current_version"] is False
+
+
+# --- cuprins -------------------------------------------------------------------------
+
+
+def test_outline_lp195():
+    o = lp195().outline()
+    arts = [x for x in o if x["kind"] == "articol"]
+    assert len(arts) == 90
+    assert arts[4] == {"kind": "articol", "label": "5", "title": "Principiile prelucrării"}
+    caps = [x for x in o if x["kind"] == "capitolul"]
+    assert caps[0] == {"kind": "capitolul", "label": "Capitolul I", "title": "DISPOZIȚII GENERALE"}
+    assert {"kind": "capitolul", "label": "Capitolul II", "title": "PRINCIPII"} in caps
+    # ordinea: capitolul II apare înaintea articolului 5
+    assert o.index(caps[1]) < o.index(arts[4])
+
+
+def test_outline_cod218_levels():
+    kinds = {x["kind"] for x in cod218().outline()}
+    assert {"cartea", "titlul", "capitolul", "articol"} <= kinds
+
+
+# --- citare, alineate, litere ----------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    "ref,out",
+    [
+        ("5", {"article": "5", "alin": None, "lit": None, "pct": None}),
+        ("5 alin. (1) lit. b)", {"article": "5", "alin": "1", "lit": "b", "pct": None}),
+        ("art. 16^1 alin. 2", {"article": "16^1", "alin": "2", "lit": None, "pct": None}),
+        ("art. 4 pct. 3)", {"article": "4", "alin": None, "lit": None, "pct": "3"}),
+        ("pct. 7", {"article": None, "alin": None, "lit": None, "pct": "7"}),
+        ("alin. (1)", None),
+        ("cinci", None),
+    ],
+)
+def test_parse_citation_ref(ref, out):
+    assert parse_citation_ref(ref) == out
+
+
+def test_extract_alin_lit():
+    a = lp195()
+    t = a.article_text(a.find_article("5"))
+    alin1 = extract_part(t, alin="1")
+    assert alin1.startswith("(1) Datele cu caracter personal sunt:")
+    assert "(2) Operatorul" not in alin1
+    b = extract_part(t, alin="1", lit="b")
+    assert b.startswith("b) colectate în scopuri determinate")
+    assert "\nc)" not in b
+    assert extract_part(t, alin="2").startswith("(2) Operatorul este responsabil")
+    assert extract_part(t, alin="9") is None
+    assert extract_part(t, alin="1", lit="z") is None
+
+
+def test_extract_pct_synthetic():
+    # neverificat pe o hotărâre reală (nu avem fixture cu puncte)
+    t = "Guvernul HOTĂRĂȘTE:\n1. Se aprobă X.\na) detaliu\n2. Se abrogă Y.\n3. Controlul..."
+    assert extract_part(t, pct="1") == "1. Se aprobă X.\na) detaliu"
+    assert extract_part(t, pct="1", lit="a") == "a) detaliu"
+    assert extract_part(t, pct="3") == "3. Controlul..."
+
+
+def test_act_name_and_citation():
+    assert lp195().name == "Legea nr. 195/2024"
+    assert cod218().name == "Codul nr. 218/2008"
+    assert act("showdetails_hg717.html", 151576).name == "Hotărârea nr. 717/2025"
+    assert lp195_ru().name == "Закон № 195/2024"
+    assert citation("Legea nr. 195/2024", "5", "1", "b") == "art. 5 alin. (1) lit. b) din Legea nr. 195/2024"
+    assert act_name(None, None, None) == "Actul"
