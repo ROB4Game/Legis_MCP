@@ -33,7 +33,25 @@ uvx --from git+https://github.com/ROB4Game/Legis_MCP legis-md-mcp
 `<cale>` este calea absolută către folderul proiectului (de ex. `E:\\legis_mcp` sau
 `/Users/eu/Legis_MCP`).
 
-### Claude Desktop
+### Claude Desktop: pachet `.mcpb` (instalare dintr-un clic)
+
+1. Construiți pachetul (sau descărcați artefactul `legis-md-mcpb` din GitHub Actions):
+
+   ```
+   npm install -g @anthropic-ai/mcpb
+   mcpb pack . dist/legis-md.mcpb
+   ```
+
+2. Deschideți `dist/legis-md.mcpb` cu dublu clic, sau din Claude Desktop:
+   Settings → Extensions → instalare din fișier.
+
+Pachetul conține doar codul (aproximativ 93 KB). Dependențele le instalează `uv` la prima
+pornire, deci `uv` trebuie să fie instalat (vezi Cerințe). Pachetul nu e semnat.
+Formatul (manifest v0.4, server de tip `uv`) a fost validat cu `mcpb validate`, iar pachetul
+dezarhivat a fost pornit cu comanda din manifest. Instalarea efectivă în Claude Desktop
+nu am testat-o.
+
+### Claude Desktop: configurare manuală
 
 În `claude_desktop_config.json` (Settings → Developer → Edit Config):
 
