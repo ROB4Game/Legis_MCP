@@ -86,7 +86,7 @@ def build_server(service: LegisService | None = None) -> MCPServer:
         return await service.get_act_metadata(doc_id, lang, all_amendments)
 
     @tool
-    async def get_article(doc_id: int, article: str, lang: str = "ro") -> dict:
+    async def get_article(doc_id: int, article: str | int, lang: str = "ro") -> dict:
         """Textul unui articol („5”, „5^1”, „art. 12”), cu metadatele de bază ale actului
         și un avertisment explicit dacă actul este abrogat."""
         return await service.get_article(doc_id, article, lang)

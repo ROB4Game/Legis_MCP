@@ -234,7 +234,7 @@ class LegisService:
             "repeal_date": act.repeal_date,
         }
 
-    async def get_article(self, doc_id: int, article: str, lang: str = "ro") -> dict:
+    async def get_article(self, doc_id: int, article: str | int, lang: str = "ro") -> dict:
         key = normalize_article_ref(article)
         if key is None:
             raise ServiceError(f"referință de articol invalidă: „{article}” (exemple: „5”, „5^1”)")

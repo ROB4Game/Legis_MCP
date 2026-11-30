@@ -44,3 +44,11 @@ async def test_call_tool_error_message(server):
         await server.call_tool("get_article", {"doc_id": 155899, "article": "999"})
     with pytest.raises(ToolError, match="act negăsit"):
         await server.call_tool("get_act_metadata", {"doc_id": 999999999})
+
+
+async def test_get_article_accepts_int_article(server):
+    # MCP Inspector --cli (și unele modele) trimit „5” ca număr
+    r = await server.call_tool("get_article", {"doc_id": 155899, "article": 5})
+    assert json.loads(r.content[0].text)["article"] == "5"
+    r = await server.call_tool("get_article", {"doc_id": 157379, "article": "16^1"})
+    assert json.loads(r.content[0].text)["article"] == "16^1"
