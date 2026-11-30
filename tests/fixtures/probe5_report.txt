@@ -1,0 +1,25 @@
+--- 152473 HG697/2014 Regulament reținerea impozitului: 200, 123115 B
+  tip HOTĂRÂRE, articole 0, linii-punct 95, linii-literă 0, linii „Anexa” 0
+  primele puncte: ['1. Se aprobă Regulament cu privire la reținerea impozitului pe venit d', '2. Prezenta hotărîre intră în vigoare la 1 septembrie 2014.', '3. Se abrogă:', '1. Obiectivul Regulamentului cu privire la reținerea impozitului pe ve', '1^1. În sensul prezentului Regulament, noțiunea de „angajator” urmează', '2. Subiecţi ai impunerii la sursa de plată, conform art. 88 din Codul ']
+  anexe: []
+  numere de punct repetate: ['1', '2', '3', '4', '5', '9', '10', '16', '32', '36']
+--- 109151 HG970/2018 modificarea Regulamentului: 200, 27334 B
+  tip HOTĂRÂRE, articole 0, linii-punct 28, linii-literă 0, linii „Anexa” 2
+  primele puncte: ['1. Pentru perioada fiscală 2018 se va ține cont de prevederile capitol', '2. Regulamentul cu privire la reţinerea impozitului pe venit din salar', '1) punctul 8:', '2) punctul 12 va avea următorul cuprins:', '3) la punctul 13, textul „scutirea soțului (soției)” se substituie cu ', '4) punctul 14 va avea următorul cuprins:']
+  anexe: ['Anexa nr. 7', 'Anexa nr. 8']
+  numere de punct repetate: ['1', '2', '3']
+--- 101770 HG441/2018 inițierea negocierilor: 200, 10304 B
+  tip HOTĂRÂRE, articole 0, linii-punct 3, linii-literă 0, linii „Anexa” 0
+  primele puncte: ['1. Se ia act de proiectul Protocolului privind stingerea Protocolului ', '2. Se iniţiază negocierile asupra proiectului Protocolului privind sti', '3. Se aprobă semnarea Protocolului privind stingerea Protocolului refe']
+  anexe: []
+  numere de punct repetate: []
+--- 102178 HG221/2018 modificarea și completarea Regulamentului: 200, 12685 B
+  tip HOTĂRÂRE, articole 0, linii-punct 6, linii-literă 0, linii „Anexa” 0
+  primele puncte: ['1. Regulamentul cu privire la reținerea impozitului pe venit din salar', '1) punctul 8:', '2) la punctul 48^1, indicatorul K2 va avea următorul cuprins:', '3) punctul 51 se completează cu următorul alineat:', '4) anexele nr. 1-5 se abrogă.', '2. Formularele-tip din anexele nr. 1-5 la Regulament se aplică la decl']
+  anexe: []
+  numere de punct repetate: ['1', '2']
+--- 154927 HG693/2018 obligații fiscale: 200, 268926 B
+  tip HOTĂRÂRE, articole 0, linii-punct 326, linii-literă 36, linii „Anexa” 5
+  primele puncte: ['1. Se aprobă:', '1) Regulamentul cu privire la determinarea obligaţiilor fiscale aferen', '2) Regulamentul cu privire la determinarea obligaţiilor fiscale aferen', '2^1) Regulamentul cu privire la Programul de stimulare pe termen lung ', '3) Regulamentul cu privire la impozitul pe venitul nerezidenților, con', '2. Se abrogă unele hotărîri ale Guvernului, conform anexei nr. 4.']
+  anexe: ['Anexa nr. 1', 'Anexa nr. 2', 'Anexa nr. 2^1', 'Anexa nr. 3']
+  numere de punct repetate: ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10']
