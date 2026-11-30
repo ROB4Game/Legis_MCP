@@ -39,3 +39,32 @@ async def test_issuer_filter_and_ru_text(service):
     assert r["total"] == 0
     a = await service.get_article(155899, "5", lang="ru")
     assert a["text"].startswith("Статья 5.")
+
+
+async def test_find_act_amendment_code(service):
+    r = await service.find_act("LP160 din 30.07.26")
+    assert r["doc_id"] == 155902
+    r = await service.find_act("Legea nr. 195/2024")
+    assert r["doc_id"] in (155899, 144681)
+
+
+async def test_versions_and_outline(service):
+    v = await service.list_versions(155899)
+    assert {x["doc_id"] for x in v["versions"]} >= {155899, 144681}
+    o = await service.get_outline(155899)
+    assert {"kind": "articol", "label": "5", "title": "Principiile prelucrării"} in o["entries"]
+
+
+async def test_subdivision_and_multiple_articles(service):
+    r = await service.get_article(155899, "5 alin. (1) lit. b)")
+    assert r["text"].startswith("b) colectate")
+    assert r["citation"] == "art. 5 alin. (1) lit. b) din Legea nr. 195/2024"
+    many = await service.get_articles(155899, "1-3")
+    assert [a["article"] for a in many["articles"]] == ["1", "2", "3"]
+
+
+async def test_search_paging(service):
+    p1 = await service.search_acts("impozit", limit=10, sort="date_desc")
+    p2 = await service.search_acts("impozit", limit=10, offset=10, sort="date_desc")
+    assert p1["total"] > 20 and p1["next_offset"] == 10
+    assert p1["results"][-1]["date"] >= p2["results"][0]["date"]

@@ -139,3 +139,24 @@ Format `{"results": [{"id": "...", "name_ro": "...", ...}]}`:
   coloanei spune „Data publicarii”.
 - `/cautare/getResults?doc_id=155899` are versiuni pe ani (2026 → 155899, 2024 → 144681).
   Serverul folosește doc_id-ul primit, fără să urmărească versiunile.
+
+## 7. Runda 4 (`probe4_report.txt`): versiuni, găsirea după cod, hotărâri
+
+- **Versiuni.** Fiecare `showdetails/<id>` conține `<ul class="list-years">` cu toate versiunile
+  actului (`<li class="active" id="year2026">` + `showDetails(null, '<doc_id>')`). Fiecare versiune
+  are doc_id propriu și conține lista completă, cu `active` pe ea însăși.
+  - LP195/2024: 2026 → 155899, 2024 → 144681. Versiunea 2024 nu are modificări în fișă
+    și nici linia `MODIFICAT`.
+  - Codul contravențional: 21 de versiuni, inclusiv 2027, 2028 și 2030 (modificări care intră
+    în vigoare mai târziu). Căutarea întoarce versiunea 2026 (157379).
+  - O versiune veche a unui act abrogat (26028, 2007) are tot data abrogării în fișă.
+- **Găsirea după cod.** `nr_doc` + `datepicker1`, fără tip, întoarce exact actul:
+  LP160 din 30.07.26 → 155902; LP255 din 29.10.26 → 157364; LP133 din 08.07.11 → 148996;
+  HG717 din 12.11.2025 → 151576. Doar `nr_doc=195`, fără tip și fără dată → 129 de rezultate
+  (LP195/2026, HG195/2026, OSV195/2026...), deci e nevoie de prefix și an pentru a alege.
+- **Linkuri în text.** Singurul link `doc_id=` din textul actului e în antetul roșu: cel mai
+  recent act modificator (155899 → 155902; 157379 → 157364) sau actul care abrogă (26030 → 10607,
+  „Abrogată prin LP133 ...”). Trimiterile din corpul textului nu au linkuri.
+- **Hotărâri.** HG717/2025 (151576, 11 KB) nu are nici articole, nici puncte numerotate: un singur
+  paragraf dispozitiv. Titlul din fișă e împărțit în mai multe `<strong>` separate de `<br>`.
+- **Constituția** (tip 39367) → 5 rezultate; cea în vigoare e CRM1/1994 (145723).
