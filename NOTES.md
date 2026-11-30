@@ -1,33 +1,51 @@
 # NOTES: investigarea legis.md (pasul 0)
 
-## Stare: runda 1 făcută, runda 2 de rulat (`scripts/probe2.py`)
+Stare: rundele 1 și 2 făcute (`probe_report.txt`, `probe2_report.txt`); runda 3
+(`scripts/probe3.py`) în curs: persistența filtrelor în sesiune, articole cu
+exponent, filtrul de emitent, `lang=ru`.
 
-## Accesul
+Toate fixture-urile din `tests/fixtures/` au fost descărcate de pe conexiunea
+utilizatorului (IP rezidențial), cu httpx.
 
-- Dintr-un container cloud (IP de datacenter, Cloudflare POP `IAD`), toate
-  cererile primesc 403 `cf-mitigated: challenge`, inclusiv `robots.txt` și
-  Chromium headless. Fixture: `tests/fixtures/cloudflare_challenge.html`.
-- De pe conexiunea utilizatorului (runda 1, `tests/fixtures/probe_report.txt`):
-  - httpx cu User-Agent Chrome și antete `Accept` / `Accept-Language`: **200**.
-  - httpx cu User-Agent-ul implicit: **403 challenge**. Concluzie: un UA de browser e obligatoriu.
+## 1. Accesul
+
+- Din cloud (IP de datacenter, Cloudflare POP `IAD`): 403 `cf-mitigated: challenge`
+  pe tot domeniul, cu orice client, inclusiv Chromium headless.
+  Fixture: `cloudflare_challenge.html`.
+- De pe conexiunea utilizatorului:
+  - httpx cu User-Agent Chrome + `Accept` + `Accept-Language`: 200 pe toate endpoint-urile.
+  - httpx cu User-Agent implicit: **403 challenge**. User-Agent-ul de browser e obligatoriu.
   - 5 cereri la ~1 s: toate 200, fără 429.
-- Serverul trebuie să detecteze challenge-ul (`cf-mitigated` sau titlul
-  „Just a moment...”) și să întoarcă eroarea „legis.md inaccesibil”.
+- Detectarea challenge-ului: antetul `cf-mitigated: challenge` sau `<title>Just a moment...</title>`.
+  Serverul răspunde atunci cu „legis.md inaccesibil”.
 
-## Căutarea (confirmat, runda 1)
+## 2. Căutarea
 
-Fluxul e bazat pe sesiune (CodeIgniter, cookie `ci_session`):
+Bazată pe sesiune (CodeIgniter, cookie `ci_session`). Fluxul, cu **același** client:
 
-1. `GET /cautare/getResults?search_string=...&tip[]=...&search_type=...&document_status=...&lang=ro`
-   → 200, setează `ci_session` și `__cf_bm`. HTML-ul **nu** conține rezultate (0 linkuri `doc_id`).
-2. `GET /cautare/getAjaxContent` (fără parametri, același client/cookie-uri)
-   → fragment HTML `<table class="table d1">` cu rezultatele căutării din sesiune.
-   Pentru căutarea de test: 8 rezultate, inclusiv 155899.
-   JS-ul trimite și `filter_title`, `filtru`, `f0..f20`, `mi`, `ag`, `al` (filtre
-   secundare); fără ei răspunsul e complet.
-3. `GET /cautare/getTotal` → text simplu cu numărul total (`8`).
+1. `GET /cautare/getResults?<parametrii formularului>` → 200, setează `ci_session`.
+   HTML-ul nu conține rezultate.
+2. `GET /cautare/getAjaxContent` (fără parametri) → fragment HTML cu **toate**
+   rezultatele, fără paginare: „impozit” → 556 linkuri `doc_id` (220 KB).
+   Parametrii trimiși de JS (`filter_title`, `filtru`, `f0..f20`, `mi`, `ag`, `al`) nu schimbă nimic.
+3. `GET /cautare/getTotal` → text simplu cu totalul (`556`).
 
-Formatul unui rând (`tests/fixtures/getAjaxContent_noparams.txt`):
+Fără sesiune, `getAjaxContent` întoarce o notă PHP („Undefined index: search_type”)
+și „Nu exista rezultate” (`getAjaxContent_nosession.html`).
+
+Parametrii formularului `getResults` (din `home.html`): `search_string`,
+`search_type` (1 titlu, 2 text), `document_status`, `tip[]`, `emitent[]`, `nr_doc`,
+`datepicker1` (data adoptării, `DD.MM.YYYY`), `publication_status`, `nr`
+(nr. Monitorului), `publish_date`, `lang`.
+**Nu există interval de date.** `date_from`/`date_to` se pot aplica doar local,
+pe data din rezultate. Dacă sunt egale, se poate trimite `datepicker1`.
+
+Filtre verificate (runda 2): `nr_doc=195&tip[]=39351` → 17 rezultate, inclusiv 155899;
+`datepicker1=25.07.2024&tip[]=39351` → 1 (155899). Rezultatele D3–D5 (status=4,
+căutare în text, diacritice) au întors toate exact 155899, deci probabil `datepicker1`
+din D2 a rămas în sesiune. Se verifică în runda 3.
+
+Formatul unui rând:
 
 ```html
 <tr>
@@ -36,40 +54,52 @@ Formatul unui rând (`tests/fixtures/getAjaxContent_noparams.txt`):
 </tr>
 ```
 
-- cod `(LP195/2024)`, data `DD-MM-YYYY`, statut opțional (`Modificat`, `Abrogat`) în `<div><font>`.
-- titlul poate conține entități HTML (`&icirc;`, `&nbsp;`) și rânduri noi.
-- URL-ul are `//` dublu.
+Codul e între paranteze, data e `DD-MM-YYYY`, statutul opțional (`Modificat` / `Abrogat`)
+e într-un `<div><font>`. Titlul conține entități HTML și rânduri noi.
 
-## Pagina actului (confirmat, runda 1)
+## 3. Actul
 
-`GET /cautare/getResults?doc_id=155899&lang=ro` întoarce doar un schelet de
-6 KB (`<title>LP195/2024</title>`) care apelează `showDetails(null, 155899)`.
-Textul nu e în HTML-ul inițial. Din `justicejs.js`, `showDetails` încarcă:
+- `GET /cautare/getResults?doc_id=<id>&lang=ro` → schelet de 6 KB, fără text;
+  apelează `showDetails(null, id)`.
+- `GET /cautare/showdetails/<id>` → tot actul (155899: 418 KB). Conține:
+  - **„Fişa actului juridic”**: un `<table>` în `#contentdoc_act` cu rânduri
+    eticheta/valoare: `Denumirea deplină actuală`, `TIPUL: ACT/DOCUMENT`,
+    `Data adoptării`, `Data publicării`, `Modalitatea de publicare`
+    (`Publicat : 23.08.2024 în MONITORUL OFICIAL Nr. 367-369 art. 574`),
+    `Data intrării în vigoare`, `Data modificării/...` (o modificare pe linie, de forma
+    `LP160 din 30.07.26, MO382-385/20.08.26 art.404; în vigoare 23.08.26`),
+    `Data abrogării` (`-` sau o dată), `Autoritatea emitentă`. Aceasta e sursa
+    principală pentru metadate.
+  - Versiuni pe ani: `<ul class="list-years">` cu `showDetails(null, '<alt id>')`
+    (155899: 2026 → 155899, 2024 → 144681).
+  - Textul: `<div id="contentdoc">`; antet în `<h4>` (emitent, `LEGE Nr. 195 din 25-07-2024`,
+    titlu, `Publicat : ...`), apoi câte un `<p>` pe alineat.
+  - Primele `<p>` (roșii) conțin statutul: actul în vigoare modificat are
+    `MODIFICAT`, apoi modificările; actul abrogat (26030) are
+    `Abrogată prin LP133 din 08.07.11, ...`. Cuvântul `ABROGAT` nu apare în 26030;
+    statutul se deduce din `Data abrogării` ≠ `-`.
+  - Articolele: `Articolul 5.` în `<strong>`, urmat de `&nbsp;Principiile prelucrării`.
+    Textul extras: `Articolul 5. Principiile prelucrării`. În actele vechi
+    titlul poate lipsi (26030: `Articolul 1. Scopul legii`, `Articolul 14.`).
+  - Exponenții sunt `<sup>1</sup>` (de ex. `art. 74<sup>1</sup>`) și se redau ca `74^1`.
+- `showdetails/<id inexistent>` → redirect la `/index.php`, 200, pagina principală.
+  Detectare: redirect / lipsa `#contentdoc`.
+- `showdetails/155899?lang=ru` → același text român (`lang` ignorat aici).
 
-- `GET /cautare/showdetails/<id>` → HTML-ul cu antetul și textul actului (**de verificat în runda 2**).
+## 4. Listele (JSON, `Content-Type: text/html`)
 
-## Listele (din `justicejs.js`, de verificat în runda 2)
+Format `{"results": [{"id": "...", "name_ro": "...", ...}]}`:
 
-`<select name="emitent[]">` de pe pagina principală e gol în HTML; opțiunile
-vin din JSON, de forma `{results: [{id, name_ro, ...}]}`:
+| Endpoint | Elemente | Exemplu |
+|---|---|---|
+| `/emitent/getlist` | 227 | `{"id":"334032","name_ro":"ACADEMIA DE ȘTIINȚE","name_ru":"...","parent_id":"0","sort_order":"99"}` |
+| `/tip/getlist` | 110 | `{"id":"39349","name_ro":"CONVENŢIE"}`. Există nume duplicate: HOTĂRÂRE 39352/348121, DECIZIE 39373/328655/348119, REGULAMENT 39353/333046 |
+| `/document_status/getlist` | 5 | 0 Toate, 1 Nu a avut modificari, 2 A fost modificat, 3 Modifica/abroaga, 4 Abrogat |
+| `/search_type/getlist` | 2 | 1 titlu, 2 text |
+| `/publication_status/getlist` | 9 | 0 TOATE, 36149 MONITORUL OFICIAL, ... (JS trimite `name_ro`, nu `id`) |
 
-- `GET /emitent/getlist`
-- `GET /tip/getlist`
-- `GET /document_status/getlist`
-- `GET /search_type/getlist`
-- `GET /publication_status/getlist`
+## 5. PDF
 
-## PDF (runda 1)
-
-`/cautare/downloadpdf/155899` (269 434 octeți) și `/cautare/downloadpdf_act/155899`
-(37 406 octeți) răspund 200 `application/pdf`, dar conținutul nu începe cu `%PDF`.
-Cauza e de aflat în runda 2.
-
-## Deschis (runda 2)
-
-- conținutul `showdetails/<id>`: antet, statut, modificări, articole, act abrogat, id inexistent, `lang=ru`
-- formatul listelor JSON
-- dacă `getAjaxContent` întoarce toate rezultatele pentru căutări mari („impozit”, 556 după spec)
-- dacă `getAjaxContent` fără sesiune întoarce ceva
-- formatul filtrelor `nr_doc`, `datepicker1`, `document_status=4`, `search_type=2`
-- primii octeți ai PDF-urilor
+`/cautare/downloadpdf/<id>` (text, 269 KB) și `/cautare/downloadpdf_act/<id>`
+(fișa, 37 KB): 200 `application/pdf`, `Content-Disposition: attachment`. Fișierul are
+46 de octeți de gunoi înainte de `%PDF`. Serverul MCP întoarce doar URL-ul.
