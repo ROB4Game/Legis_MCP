@@ -22,7 +22,8 @@ def server():
 async def test_tools_listed_with_params(server):
     tools = {t.name: t for t in await server.list_tools()}
     assert set(tools) == {"search_acts", "find_act", "get_act_metadata", "list_versions", "get_outline",
-                          "get_article", "get_articles", "search_in_act", "get_act_text", "list_issuers"}
+                          "get_article", "get_articles", "search_in_act", "get_act_text", "list_issuers",
+                          "export_act"}
     props = tools["search_acts"].input_schema["properties"]
     assert set(props) == {"query", "in_text", "types", "status", "number", "issuer", "date_from",
                           "date_to", "limit", "lang", "offset", "sort"}
@@ -65,7 +66,9 @@ async def test_numeric_args_accepted(server):
 
 async def test_annotations_and_structured_output(server):
     for t in await server.list_tools():
-        assert t.annotations.read_only_hint is True and t.annotations.open_world_hint is True
+        # export_act scrie un fișier, deci nu e read-only; niciun tool nu e distructiv
+        assert t.annotations.read_only_hint is (t.name != "export_act")
+        assert t.annotations.open_world_hint is True
         assert t.annotations.destructive_hint is False
         assert t.title and t.output_schema["type"] == "object"
     r = await server.call_tool("get_article", {"doc_id": 155899, "article": "5 alin. (1) lit. b)"})

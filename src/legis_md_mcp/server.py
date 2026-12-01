@@ -36,6 +36,8 @@ Reguli:
 """
 
 READ_ONLY = ToolAnnotations(readOnlyHint=True, destructiveHint=False, idempotentHint=True, openWorldHint=True)
+# export_act scrie un fișier local (nu șterge și nu modifică nimic altceva)
+WRITES_FILE = ToolAnnotations(readOnlyHint=False, destructiveHint=False, idempotentHint=True, openWorldHint=True)
 
 
 def _s(v: Any) -> str | None:
@@ -48,7 +50,7 @@ def build_server(service: LegisService | None = None) -> MCPServer:
         service = LegisService(LegisClient(cache=DiskCache()))
     mcp = MCPServer("legis-md", instructions=INSTRUCTIONS)
 
-    def tool(title: str):
+    def tool(title: str, annotations: ToolAnnotations = READ_ONLY):
         def deco(fn):
             @functools.wraps(fn)
             async def wrapper(*args: Any, **kwargs: Any) -> dict[str, Any]:
@@ -60,7 +62,7 @@ def build_server(service: LegisService | None = None) -> MCPServer:
             mcp.tool(
                 title=title,
                 description=inspect.cleandoc(fn.__doc__ or ""),
-                annotations=READ_ONLY,
+                annotations=annotations,
                 structured_output=True,
             )(wrapper)
             return wrapper
@@ -178,6 +180,31 @@ def build_server(service: LegisService | None = None) -> MCPServer:
         """Textul integral al actului, paginat: offset și length în caractere (maxim 100000).
         next_offset indică următoarea pagină; null la final."""
         return await service.get_act_text(doc_id, offset, length, lang)
+
+    @tool("Descarcă actul (PDF / Markdown)", annotations=WRITES_FILE)
+    async def export_act(
+        doc_id: int,
+        format: str = "markdown",
+        lang: str = "ro",
+        directory: str | None = None,
+        pdf_kind: str = "text",
+        return_content: bool = False,
+    ) -> dict[str, Any]:
+        """Salvează actul pe calculatorul utilizatorului și întoarce calea fișierului.
+
+        Args:
+            doc_id: actul.
+            format: markdown (generat din textul actului: metadate, titluri pentru capitole,
+                articole și anexe) | pdf (PDF-ul oficial de pe legis.md).
+            lang: ro | ru (ru doar pentru markdown).
+            directory: folderul de destinație (trebuie să existe). Implicit LEGIS_MD_EXPORT_DIR,
+                altfel ~/Downloads/legis_md.
+            pdf_kind: text (textul actului) | fisa (fișa actului juridic).
+            return_content: pentru markdown, întoarce și conținutul (maximum 100000 de caractere).
+
+        Returns: {path, file_uri, size_bytes, format, act, source_url}.
+        """
+        return await service.export_act(doc_id, format, lang, _s(directory), pdf_kind, return_content)
 
     @tool("Emitenți")
     async def list_issuers(filter: str | int | None = None) -> dict[str, Any]:

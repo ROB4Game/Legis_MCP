@@ -471,3 +471,67 @@ async def test_outline_hotarare_in_text_order():
             seen.append(x["annex"])
         else:
             assert x["annex"] == seen[-1]
+
+
+# --- export_act -------------------------------------------------------------------------------
+
+
+async def test_export_markdown(tmp_path):
+    r = await svc(FakeSite()).export_act(155899, "markdown", directory=str(tmp_path), return_content=True)
+    assert r["path"] == str((tmp_path / "Legea_nr_195_2024_155899.md").resolve())
+    text = (tmp_path / "Legea_nr_195_2024_155899.md").read_text(encoding="utf-8")
+    assert text.startswith("# Legea nr. 195/2024")
+    assert r["content"] == text[:100_000] and r["content_truncated"] is True  # textul are ~183 000
+    assert r["size_bytes"] == len(text.encode("utf-8"))
+    assert r["file_uri"].startswith("file://") and r["source_url"].endswith("doc_id=155899&lang=ro")
+
+
+async def test_export_pdf_strips_prefix(tmp_path):
+    site = FakeSite()
+    r = await svc(site).export_act(155899, "pdf", directory=str(tmp_path))
+    data = (tmp_path / "Legea_nr_195_2024_155899.pdf").read_bytes()
+    assert data.startswith(b"%PDF-1.4") and b"fake text" in data
+    assert r["source_url"] == "https://www.legis.md/cautare/downloadpdf/155899"
+    f = await svc(site).export_act(155899, "pdf", directory=str(tmp_path), pdf_kind="fisa")
+    assert f["path"].endswith("_155899_fisa.pdf")
+    assert (tmp_path / "Legea_nr_195_2024_155899_fisa.pdf").read_bytes().startswith(b"%PDF")
+    assert f["source_url"].endswith("/downloadpdf_act/155899")
+
+
+async def test_export_default_dir_env(tmp_path, monkeypatch):
+    monkeypatch.setenv("LEGIS_MD_EXPORT_DIR", str(tmp_path / "exp"))
+    r = await svc(FakeSite()).export_act(26030, "md")
+    assert r["path"].startswith(str((tmp_path / "exp").resolve()))
+    assert any("ABROGAT" in w for w in r["warnings"])
+
+
+async def test_export_errors(tmp_path):
+    s = svc(FakeSite())
+    with pytest.raises(ServiceError, match="format necunoscut"):
+        await s.export_act(155899, "docx", directory=str(tmp_path))
+    with pytest.raises(ServiceError, match="folderul nu există"):
+        await s.export_act(155899, "md", directory=str(tmp_path / "nu-exista"))
+    with pytest.raises(ServiceError, match="doar pentru lang"):
+        await s.export_act(155899, "pdf", lang="ru", directory=str(tmp_path))
+    with pytest.raises(ServiceError, match="act negăsit"):
+        await s.export_act(999999999, "md", directory=str(tmp_path))
+
+
+async def test_pdf_without_header_is_error(tmp_path):
+    import httpx
+
+    from legis_md_mcp.client import LegisUnavailable
+
+    def handler(request):
+        return httpx.Response(200, content=b"<html>nu e pdf</html>")
+
+    c = LegisClient(transport=httpx.MockTransport(handler), min_interval=0, backoff=0)
+    with pytest.raises(LegisUnavailable, match="PDF valid"):
+        await c.pdf(155899)
+
+
+def test_slug():
+    from legis_md_mcp.service import _slug
+
+    assert _slug("Hotărârea nr. 693/2018") == "Hotararea_nr_693_2018"
+    assert _slug("Закон № 195/2024") == "Zakon_195_2024"

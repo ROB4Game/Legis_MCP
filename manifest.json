@@ -3,8 +3,8 @@
   "manifest_version": "0.4",
   "name": "legis-md",
   "display_name": "legis.md – Registrul de stat al actelor juridice (Moldova)",
-  "version": "0.2.0",
-  "description": "Caută și citește acte juridice ale Republicii Moldova direct de pe legis.md: articole, alineate, versiuni, modificări, citare.",
+  "version": "0.3.0",
+  "description": "Caută și citește acte juridice ale Republicii Moldova direct de pe legis.md: articole, alineate, versiuni, modificări, citare, export PDF/Markdown.",
   "long_description": "Server MCP local care interoghează legis.md fără browser. Găsește acte după referință sau termeni, întoarce articole și subdiviziuni cu citare formatată, cuprinsul, versiunile și actele modificatoare, cu avertismente pentru acte abrogate sau versiuni vechi. Necesită o conexiune pe care legis.md nu o blochează (de pe IP-uri de datacenter Cloudflare cere verificare).",
   "author": {
     "name": "ROB4Game"
@@ -56,7 +56,7 @@
     },
     {
       "name": "get_article",
-      "description": "Textul unui articol sau al unei subdiviziuni: „5”, „5^1”, „art. 12”, „5 alin. (1) lit. b)”,"
+      "description": "Textul unui articol sau al unei subdiviziuni: „5”, „5^1”, „art. 12”, „5 alin. (1) lit. b)”."
     },
     {
       "name": "get_articles",
@@ -69,6 +69,10 @@
     {
       "name": "get_act_text",
       "description": "Textul integral al actului, paginat: offset și length în caractere (maxim 100000)."
+    },
+    {
+      "name": "export_act",
+      "description": "Salvează actul pe calculatorul utilizatorului și întoarce calea fișierului."
     },
     {
       "name": "list_issuers",

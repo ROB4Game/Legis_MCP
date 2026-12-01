@@ -96,6 +96,12 @@ class FakeSite:
 
             n = len(set(_re.findall(rb"doc_id=(\d+)", _read(self.search_fixture))))
             return httpx.Response(200, headers=headers, content=str(n).encode())
+        if path.startswith("/cautare/downloadpdf"):
+            # ca pe site: 46 de octeți înaintea antetului %PDF (pasul 0, runda 2)
+            junk = b"q 10.500 0 0 12.000 0 0 cm BT /F1 1 Tf ET Q\n"[:46].ljust(46, b" ")
+            kind = b"fisa" if "downloadpdf_act" in path else b"text"
+            body = b"%PDF-1.4\n% fake " + kind + b"\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF\n"
+            return httpx.Response(200, headers={**headers, "content-type": "application/pdf"}, content=junk + body)
         if path.startswith("/cautare/showdetails/"):
             doc_id = path.rsplit("/", 1)[1]
             name = ACTS.get((sess["lang"], doc_id))

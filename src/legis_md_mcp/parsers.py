@@ -782,3 +782,71 @@ def parse_act(html: str, doc_id: int, lang: str = "ro") -> Act:
         versions=versions,
         links=links,
     )
+
+
+# ---------------------------------------------------------------------------
+# Export Markdown
+# ---------------------------------------------------------------------------
+
+_MD_ESCAPE = re.compile(r"^(\d+(?:\^\d+)?)\.(\s)|^([#>*+\-|])")
+
+
+def _md_line(line: str) -> str:
+    """Neutralizează sintaxa Markdown de la început de linie („1.” ar deveni listă renumerotată)."""
+    line = line.replace("|", "\\|") if line.startswith("|") else line
+    return _MD_ESCAPE.sub(lambda m: f"{m.group(1)}\\.{m.group(2)}" if m.group(1) else f"\\{m.group(3)}", line)
+
+
+def act_to_markdown(act: Act, retrieved_at: str | None = None) -> str:
+    """Actul ca document Markdown: titlu, metadate, apoi textul cu titluri pentru
+    cărți/titluri/capitole/secțiuni (##), articole (###) și anexe (##). Alineatele rămân paragrafe."""
+    md = act.metadata()
+    title = f"{act.name} {act.title}" if act.title else act.name
+    out = [f"# {title}", ""]
+    rows = [
+        ("Emitent", md["issuer"]),
+        ("Tip", md["type"]),
+        ("Număr", md["number"]),
+        ("Data adoptării", md["date"]),
+        ("Publicare", md["publication"]),
+        ("Data intrării în vigoare", md["in_force_date"]),
+        ("Statut", md["status"]),
+        ("Data abrogării", md["repeal_date"]),
+        ("Versiunea", str(act.version_info()["version_year"] or "")),
+        ("Sursa", md["url"]),
+        ("PDF oficial", md["pdf_url"]),
+    ]
+    if retrieved_at:
+        rows.append(("Descărcat la", retrieved_at))
+    out += ["| Câmp | Valoare |", "|---|---|"]
+    out += [f"| {k} | {str(v).replace('|', '/')} |" for k, v in rows if v]
+    if act.amendments:
+        out += ["", f"**Modificări** ({len(act.amendments)}):", ""]
+        out += [f"- {a}" for a in act.amendments]
+    out += ["", "---", ""]
+
+    lines = act.text.split("\n")
+    art_starts = {a.start for a in act.articles}
+    annex_starts = {p["start"]: p for p in act.parts() if p["annex"] is not None}
+    pos = 0
+    skip_next = False
+    for i, line in enumerate(lines):
+        start = pos
+        pos += len(line) + 1
+        if skip_next:
+            skip_next = False
+            continue
+        if start in annex_starts:
+            out += [f"## {line}", ""]
+        elif start in art_starts:
+            out += [f"### {line}", ""]
+        elif _SECTION.match(line) and len(line) <= 60 and not _ANNEX_LIKE.match(line):
+            nxt = lines[i + 1] if i + 1 < len(lines) else ""
+            if nxt and not _ART_HEAD.match(nxt) and not _SECTION.match(nxt) and len(nxt) <= 200:
+                out += [f"## {line} — {nxt}", ""]
+                skip_next = True
+            else:
+                out += [f"## {line}", ""]
+        else:
+            out += [_md_line(line), ""]
+    return "\n".join(out).rstrip() + "\n"

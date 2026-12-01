@@ -75,3 +75,13 @@ async def test_hotarare_points_and_annex(service):
     assert r["text"].startswith("2. Prezenta hotărîre intră în vigoare")
     r = await service.get_article(154927, "anexa nr. 2 pct. 1")
     assert r["citation"] == "pct. 1 din anexa nr. 2 la Hotărârea nr. 693/2018"
+
+
+async def test_export_pdf_and_markdown(service, tmp_path):
+    r = await service.export_act(155899, "pdf", directory=str(tmp_path))
+    data = (tmp_path / "Legea_nr_195_2024_155899.pdf").read_bytes()
+    assert data.startswith(b"%PDF") and b"%%EOF" in data[-2048:]
+    assert r["size_bytes"] > 100_000
+    m = await service.export_act(155899, "markdown", directory=str(tmp_path))
+    text = (tmp_path / "Legea_nr_195_2024_155899.md").read_text(encoding="utf-8")
+    assert "### Articolul 5. Principiile prelucrării" in text and m["size_bytes"] > 100_000

@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 import difflib
+import os
 import re
+from pathlib import Path
 from collections import OrderedDict
 from collections.abc import Sequence
 
@@ -11,6 +13,8 @@ from .client import LegisClient, LegisError, search_form, search_url
 from .parsers import (
     Act,
     ActFormatError,
+    act_to_markdown,
+    pdf_url,
     act_url,
     citation,
     clean_line,
@@ -47,6 +51,32 @@ _TYPE_ARTICLED = {
 
 def _annex_label(annex: str | None) -> str:
     return "anexa" if not annex else f"anexa nr. {annex}"
+
+
+def default_export_dir() -> Path:
+    """LEGIS_MD_EXPORT_DIR, altfel ~/Downloads/legis_md (dacă există Downloads), altfel ~/legis_md."""
+    env = os.environ.get("LEGIS_MD_EXPORT_DIR")
+    if env:
+        return Path(env).expanduser()
+    downloads = Path.home() / "Downloads"
+    return (downloads if downloads.is_dir() else Path.home()) / "legis_md"
+
+
+_CYR = dict(zip(
+    "абвгдеёжзийклмнопрстуфхцчшщъыьэюя",
+    ["a", "b", "v", "g", "d", "e", "e", "zh", "z", "i", "i", "k", "l", "m", "n", "o", "p", "r", "s",
+     "t", "u", "f", "h", "ts", "ch", "sh", "sch", "", "y", "", "e", "yu", "ya"],
+))
+
+
+def _slug(s: str) -> str:
+    """„Legea nr. 195/2024” → „Legea_nr_195_2024” (fără diacritice, cu majusculele păstrate)."""
+    import unicodedata
+
+    plain = "".join(c for c in unicodedata.normalize("NFD", s) if not unicodedata.combining(c))
+    plain = "".join(_CYR.get(c.lower(), c).capitalize() if c.isupper() and c.lower() in _CYR
+                    else _CYR.get(c, c) for c in plain)
+    return re.sub(r"_+", "_", re.sub(r"[^A-Za-z0-9]+", "_", plain)).strip("_")
 
 
 class ServiceError(Exception):
@@ -541,3 +571,56 @@ class LegisService:
             "act": self._basic(act),
         }
         return self._finish(out, act)
+
+    async def export_act(
+        self,
+        doc_id: int,
+        format: str = "markdown",
+        lang: str = "ro",
+        directory: str | None = None,
+        pdf_kind: str = "text",
+        return_content: bool = False,
+    ) -> dict:
+        fmt = {"md": "markdown", "markdown": "markdown", "pdf": "pdf"}.get(_norm(format or ""))
+        if fmt is None:
+            raise ServiceError(f"format necunoscut: „{format}”; valori: markdown, pdf")
+        if pdf_kind not in ("text", "fisa"):
+            raise ServiceError("pdf_kind trebuie să fie „text” (textul actului) sau „fisa” (fișa actului)")
+        if fmt == "pdf" and lang != "ro":
+            raise ServiceError("PDF-ul e disponibil doar pentru lang=„ro” (varianta rusă nu a fost verificată)")
+        if directory:
+            folder = Path(directory).expanduser()
+            if not folder.is_dir():
+                raise ServiceError(f"folderul nu există: {folder}")
+        else:
+            folder = default_export_dir()
+            folder.mkdir(parents=True, exist_ok=True)
+
+        act = await self._act(doc_id, lang)
+        base = f"{_slug(act.name)}_{act.doc_id}" + (f"_{lang}" if lang != "ro" else "")
+        out = {"format": fmt, "act": self._basic(act)}
+        if fmt == "markdown":
+            content = act_to_markdown(act, getattr(act, "fetched_at", None))
+            path = folder / f"{base}.md"
+            path.write_text(content, encoding="utf-8")
+            if return_content:
+                out["content"] = content[:MAX_TEXT_LENGTH]
+                out["content_truncated"] = len(content) > MAX_TEXT_LENGTH
+            source = act.url
+        else:
+            try:
+                data = await self.client.pdf(act.doc_id, pdf_kind)
+            except LegisError as e:
+                raise ServiceError(str(e)) from e
+            path = folder / (f"{base}_fisa.pdf" if pdf_kind == "fisa" else f"{base}.pdf")
+            path.write_bytes(data)
+            out["pdf_kind"] = pdf_kind
+            source = pdf_url(act.doc_id) if pdf_kind == "text" else pdf_url(act.doc_id).replace(
+                "/downloadpdf/", "/downloadpdf_act/"
+            )
+        out["path"] = str(path.resolve())
+        out["file_uri"] = path.resolve().as_uri()
+        out["size_bytes"] = path.stat().st_size
+        res = self._finish(out, act)
+        res["source_url"] = source
+        return res

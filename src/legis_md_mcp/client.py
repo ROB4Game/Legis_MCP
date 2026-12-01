@@ -237,6 +237,23 @@ class LegisClient:
             self.cache.set(key, r.text)
         return Page(r.text, _iso(time.time()))
 
+    async def pdf(self, doc_id: int, kind: str = "text") -> bytes:
+        """PDF-ul oficial: kind="text" (/cautare/downloadpdf) sau "fisa" (/cautare/downloadpdf_act).
+
+        legis.md pune câțiva octeți înaintea antetului %PDF (46 la verificarea din pasul 0);
+        se elimină, iar un răspuns fără %PDF e tratat ca eroare.
+        """
+        ep = {"text": "downloadpdf", "fisa": "downloadpdf_act"}[kind]
+        url = f"{BASE_URL}/cautare/{ep}/{doc_id}"
+        async with self._session() as c:
+            r = await self._get(c, url)
+        i = r.content.find(b"%PDF")
+        if i < 0 or i > 4096:
+            raise LegisUnavailable(f"legis.md nu a întors un PDF valid pentru {url}")
+        if i:
+            log.info("PDF %s: eliminat %d octeți înaintea antetului %%PDF", url, i)
+        return r.content[i:]
+
     async def get_list(self, name: str, lang: str = "ro") -> list[dict]:
         if name not in LIST_NAMES:
             raise ValueError(name)

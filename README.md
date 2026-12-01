@@ -110,6 +110,7 @@ Scrieți normal, în română; Claude alege tool-urile potrivite.
 | Modificări | „Ce acte au modificat Legea 195/2024 și când au intrat în vigoare?” |
 | Versiuni | „Ce prevedea art. 5 în versiunea din 2024?” |
 | Unde apare un termen | „În ce articole din Legea 195/2024 apare «consimțământ»?” |
+| Descărcare | „Descarcă Legea 195/2024 în PDF.” / „Salvează Codul contravențional ca Markdown.” |
 
 În Claude Desktop există și trei prompturi gata făcute (butonul „+” → legis-md):
 `analizeaza_articol`, `cerceteaza_subiect`, `istoric_modificari`. Actele se pot atașa ca
@@ -145,6 +146,7 @@ Fiecare răspuns conține:
 | `get_articles(doc_id, articles, lang)` | Mai multe articole: „1-5, 7, 12^1” (maximum 50) |
 | `search_in_act(doc_id, keyword, context_chars=800, max_hits=5, lang)` | Fragmente cu context, articol și citare pentru fiecare apariție |
 | `get_act_text(doc_id, offset=0, length=20000, lang)` | Text paginat (maximum 100 000 de caractere pe pagină) |
+| `export_act(doc_id, format="markdown", lang, directory, pdf_kind="text", return_content=False)` | Salvează actul pe calculator: `markdown` (generat din text, cu metadate și titluri pentru capitole, articole, anexe) sau `pdf` (PDF-ul oficial; `pdf_kind="fisa"` pentru fișa actului) |
 | `list_issuers(filter)` | Lista emitenților `{id, name}` |
 
 Fiecare răspuns conține `source_url`; răspunsurile despre un act conțin și `retrieved_at`
@@ -178,6 +180,19 @@ Rezultatele vin atât ca `structuredContent` (JSON), cât și ca text JSON.
   „Anexa nr. N” sau la „Aprobat ...” (regulament aprobat fără etichetă: „anexa pct. N”).
   Testat pe 5 hotărâri reale (`scripts/probe5.py`).
 - Datele din răspunsuri sunt în format `YYYY-MM-DD`.
+
+## Export PDF și Markdown
+
+- Fișierele se salvează în `LEGIS_MD_EXPORT_DIR`, altfel în `~/Downloads/legis_md`
+  (sau `~/legis_md`, dacă nu există `Downloads`), ori în folderul dat prin `directory`
+  (trebuie să existe). Numele: `Legea_nr_195_2024_155899.md`, `..._155899.pdf`, `..._155899_fisa.pdf`.
+- PDF-ul e cel oficial de pe legis.md. Fișierele de pe site au câțiva octeți înaintea antetului
+  `%PDF` (46 la verificare); serverul îi elimină, iar un răspuns fără `%PDF` e raportat ca eroare.
+  PDF-ul e disponibil doar în română (varianta rusă nu a fost verificată).
+- Markdown-ul e generat din același text pe care îl folosesc celelalte tool-uri; numerele de punct
+  („1.”) sunt escapate, ca să nu fie renumerotate ca liste.
+- `export_act` e singurul tool care nu e read-only (scrie un fișier), deci clientul poate cere
+  confirmare înainte de apel.
 
 ## Cache, rate limiting, loguri
 

@@ -575,3 +575,30 @@ def test_citation_points_and_annex():
     assert (citation("Hotărârea nr. 693/2018", None, pct="3", annex="1")
             == "pct. 3 din anexa nr. 1 la Hotărârea nr. 693/2018")
     assert citation("Legea nr. 1/2000", "4", pct="3") == "art. 4 pct. 3) din Legea nr. 1/2000"
+
+
+# --- export Markdown -------------------------------------------------------------------------
+
+from legis_md_mcp.parsers import act_to_markdown  # noqa: E402
+
+
+def test_markdown_structure_lp195():
+    md = act_to_markdown(lp195(), "2026-12-01T10:00:00+00:00")
+    assert md.startswith("# Legea nr. 195/2024 privind protecția datelor cu caracter personal\n")
+    assert "| Statut | MODIFICAT |" in md
+    assert "| Descărcat la | 2026-12-01T10:00:00+00:00 |" in md
+    assert "- LP160 din 30.07.26" in md
+    assert "## Capitolul II — PRINCIPII\n\n### Articolul 5. Principiile prelucrării\n\n(1) Datele" in md
+    assert md.count("\n### Articolul ") == 90
+    assert "<" not in md.split("---", 1)[1]
+
+
+def test_markdown_escapes_point_numbers_and_annexes():
+    md = act_to_markdown(hg693())
+    assert "\n2\\. Se abrogă unele hotărîri" in md  # „2.” nu devine listă renumerotată
+    assert md.count("\n## Anexa nr. ") == 5
+
+
+def test_markdown_repealed_act():
+    md = act_to_markdown(lp17())
+    assert "| Statut | ABROGAT |" in md and "| Data abrogării | 2012-04-14 |" in md
